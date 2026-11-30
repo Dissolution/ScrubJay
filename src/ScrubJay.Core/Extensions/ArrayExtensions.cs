@@ -18,6 +18,10 @@ public static class ArrayExtensions
 //        }
 //    }
 
+    extension(Array)
+    {
+    }
+
     extension<T>(T[]? array)
     {
         public Span<T> Slice(int start) => array.AsSpan(start);
@@ -90,6 +94,57 @@ public static class ArrayExtensions
             return array.TrySlice(dest, out var destination)
                 && array.TrySlice(sourceIndex, destination.Length, out var source)
                 && source.TryCopyTo(destination);
+        }
+    }
+
+
+    extension(char[]? characters)
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [return: NotNullIfNotNull(nameof(characters))]
+        public string? AsString()
+        {
+            if (characters is null)
+                return null;
+            return new(characters);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [return: NotNullIfNotNull(nameof(characters))]
+        public string? AsString(int start)
+        {
+            if (characters is null)
+                return null;
+            return new(characters, start, characters.Length - start);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [return: NotNullIfNotNull(nameof(characters))]
+        public string? AsString(Index start)
+        {
+            if (characters is null)
+                return null;
+            int offset = start.GetOffset(characters.Length);
+            return new(characters, offset, characters.Length - offset);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [return: NotNullIfNotNull(nameof(characters))]
+        public string? AsString(int start, int length)
+        {
+            if (characters is null)
+                return null;
+            return new(characters, start, length);
+        }
+        
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [return: NotNullIfNotNull(nameof(characters))]
+        public string? AsString(Index start, int length)
+        {
+            if (characters is null)
+                return null;
+            int offset = start.GetOffset(characters.Length);
+            return new(characters, offset, length);
         }
     }
 }

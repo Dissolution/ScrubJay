@@ -25,4 +25,20 @@ public static class StringExtensions
 
         public bool IsNotWhiteSpace => !string.IsNullOrWhiteSpace(str);
     }
+    
+#if NETFRAMEWORK || NETSTANDARD
+    /// <summary>
+    /// Gets a pinned <c>ref readonly</c> to this <see cref="string"/>
+    /// </summary>
+    public static ref readonly char GetPinnableReference(this string str)
+    {
+        unsafe
+        {
+            fixed (char* strPtr = str)
+            {
+                return ref Notsafe.PtrAsRef<char>(strPtr);
+            }
+        }
+    }
+#endif
 }

@@ -1,4 +1,3 @@
-using ScrubJay.Errors;
 using ScrubJay.Text;
 
 namespace ScrubJay.Math;
@@ -107,7 +106,7 @@ public static partial class Radix
     }
 }
 
-partial class Radix
+public static partial class Radix
 {
     public static class Symbols
     {

@@ -3,7 +3,7 @@
 namespace ScrubJay.Text.Comparison;
 
 [PublicAPI]
-public sealed record class StringMatch
+public sealed record class TextMatchOptions
 {
     public StringComparison StringComparison { get; init; } = StringComparison.Ordinal;
 
@@ -20,9 +20,9 @@ public sealed record class StringMatch
         !StartsWith && !EndsWith && !Contains;
 
 
-    public StringMatch() { }
+    public TextMatchOptions() { }
 
-    public StringMatch(StringComparison comparison)
+    public TextMatchOptions(StringComparison comparison)
     {
         StringComparison = comparison;
     }

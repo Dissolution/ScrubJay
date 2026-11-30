@@ -3,11 +3,12 @@
 #pragma warning disable CA1008
 
 using System.Globalization;
+using ScrubJay.Text.Building;
 
 namespace ScrubJay.Text;
 
 [PublicAPI]
-public enum Casing
+public enum TextCase
 {
     Default = 0,
     Lower,
@@ -23,7 +24,7 @@ public static class TextCaseExtensions
     private static readonly CultureInfo _culture = CultureInfo.CurrentCulture;
     private static readonly TextInfo _textInfo = _culture.TextInfo;
 
-    private static string ToSnakeCase(string str, Casing casing)
+    private static string ToSnakeCase(string str, TextCase textCase)
     {
         using var text = new TextBuilder();
         Option<UnicodeCategory> previousCategory = default;
@@ -35,13 +36,12 @@ public static class TextCaseExtensions
 
         if (ch == '_')
         {
-
         }
-        else if (casing is Casing.Camel or Casing.Lower)
+        else if (textCase is TextCase.Camel or TextCase.Lower)
         {
             ch = char.ToLower(ch, _culture);
         }
-        else if (casing is (Casing.Upper or Casing.Pascal or Casing.Title))
+        else if (textCase is (TextCase.Upper or TextCase.Pascal or TextCase.Title))
         {
             ch = char.ToUpper(ch, _culture);
         }
@@ -60,18 +60,18 @@ public static class TextCaseExtensions
             }
 
             // transform
-            if (casing is Casing.Lower)
+            if (textCase is TextCase.Lower)
             {
                 ch = char.ToLower(ch, _culture);
             }
-            else if (casing is Casing.Upper)
+            else if (textCase is TextCase.Upper)
             {
                 ch = char.ToUpper(ch, _culture);
             }
 
             // Do we need to insert an underscore?
             var category = char.GetUnicodeCategory(ch);
-            #pragma warning disable IDE0010
+#pragma warning disable IDE0010
             switch (category)
             {
                 case UnicodeCategory.UppercaseLetter:
@@ -80,10 +80,10 @@ public static class TextCaseExtensions
                     if ((previousCategory == UnicodeCategory.SpaceSeparator) ||
                         (previousCategory == UnicodeCategory.LowercaseLetter) ||
                         ((previousCategory != UnicodeCategory.DecimalDigitNumber) &&
-                        previousCategory && (i > 0) && ((i + 1) < len) && char.IsLower(str[i + 1])))
+                            previousCategory && (i > 0) && ((i + 1) < len) && char.IsLower(str[i + 1])))
                     {
                         text.Append('_');
-                        if (casing == Casing.Title)
+                        if (textCase == TextCase.Title)
                         {
                             ch = char.ToUpper(ch, _culture);
                         }
@@ -96,7 +96,7 @@ public static class TextCaseExtensions
                     if (previousCategory == UnicodeCategory.SpaceSeparator)
                     {
                         text.Append('_');
-                        if (casing == Casing.Title)
+                        if (textCase == TextCase.Title)
                         {
                             ch = char.ToUpper(ch, _culture);
                         }
@@ -107,14 +107,14 @@ public static class TextCaseExtensions
                 {
                     if (previousCategory.IsNone())
                     {
-                        previousCategory = Some(UnicodeCategory.SpaceSeparator);
+                        previousCategory = UnicodeCategory.SpaceSeparator;
                     }
                     continue;
                 }
             }
 
             text.Append(ch);
-            previousCategory = Some(category);
+            previousCategory = category;
         }
 
         return text.ToString();
@@ -122,7 +122,7 @@ public static class TextCaseExtensions
 
 
     [return: NotNullIfNotNull(nameof(text))]
-    public static string? ToCase(this string? str, Casing caseConvention, bool snake = false)
+    public static string? ToCase(this string? str, TextCase caseConvention, bool snake = false)
     {
         if (str is null)
             return null;
@@ -136,27 +136,27 @@ public static class TextCaseExtensions
 
         switch (caseConvention)
         {
-            case Casing.Lower:
+            case TextCase.Lower:
                 return _textInfo.ToLower(str);
-            case Casing.Upper:
+            case TextCase.Upper:
                 return _textInfo.ToUpper(str);
-            case Casing.Camel:
+            case TextCase.Camel:
             {
                 Span<char> buffer = stackalloc char[len];
                 buffer[0] = char.ToLower(str[0], _culture);
-                Notsafe.Text.CopyBlock(str.AsSpan(1), buffer.Slice(1), len - 1);
+                str.AsSpan(1, len - 1).CopyTo(buffer.Slice(1));
                 return buffer.AsString();
             }
-            case Casing.Pascal:
+            case TextCase.Pascal:
             {
                 Span<char> buffer = stackalloc char[len];
                 buffer[0] = char.ToUpper(str[0], _culture);
-                Notsafe.Text.CopyBlock(str.AsSpan(1), buffer.Slice(1), len - 1);
+                str.AsSpan(1, len - 1).CopyTo(buffer.Slice(1));
                 return buffer.AsString();
             }
-            case Casing.Title:
+            case TextCase.Title:
                 return _textInfo.ToTitleCase(str);
-            case Casing.Default:
+            case TextCase.Default:
             default:
                 return str;
         }

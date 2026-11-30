@@ -6,9 +6,27 @@ namespace ScrubJay.Extensions;
 [PublicAPI]
 public static class TextExtensions
 {
-    extension(scoped text charSpan)
+    extension(text txt)
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public text Slice(Index index)
+        {
+            int offset = index.GetOffset(txt.Length);
+            return txt.Slice(offset);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public text Slice(Index index, int length)
+        {
+            int offset = index.GetOffset(txt.Length);
+            return txt.Slice(offset, length);
+        }
+    }
+
+    extension(scoped text txt)
     {
 #region Contains
+
 #if !NET6_0_OR_GREATER
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(char ch)
@@ -36,21 +54,23 @@ public static class TextExtensions
 
         public bool Contains(in char ch, StringComparison comparison)
         {
-            return charSpan.Contains(Text.TextExtensions.AsSpan(ch), comparison);
+            return txt.Contains(CharExtensions.AsSpan(ch), comparison);
         }
 
         public bool Contains(string? str)
         {
-            return charSpan.Contains(str, StringComparison.Ordinal);
+            return txt.Contains(str, StringComparison.Ordinal);
         }
 
-        public bool Contains(scoped text txt)
+        public bool Contains(scoped text other)
         {
-            return charSpan.Contains(txt, StringComparison.Ordinal);
+            return txt.Contains(other, StringComparison.Ordinal);
         }
+
 #endregion /Contains
 
 #region Indexing
+
         public Option<int> FindIndexOf(
             char ch,
             bool firstToLast = true,
@@ -58,10 +78,10 @@ public static class TextExtensions
             StringComparison comparison = StringComparison.Ordinal)
         {
             // resolve the search range
-            if (!searchRange.TryGetOffsetAndLength(charSpan.Length, out int offset, out int length))
+            if (!searchRange.TryGetOffsetAndLength(txt.Length, out int offset, out int length))
             {
                 offset = 0;
-                length = charSpan.Length;
+                length = txt.Length;
             }
 
             int end = offset + length;
@@ -73,7 +93,7 @@ public static class TextExtensions
                 {
                     for (var i = offset; i < end; i++)
                     {
-                        if (charSpan[i] == ch)
+                        if (txt[i] == ch)
                             return i;
                     }
                 }
@@ -81,7 +101,7 @@ public static class TextExtensions
                 {
                     for (var i = end - 1; i >= offset; i--)
                     {
-                        if (charSpan[i] == ch)
+                        if (txt[i] == ch)
                             return i;
                     }
                 }
@@ -95,7 +115,7 @@ public static class TextExtensions
                 {
                     for (var i = offset; i < end; i++)
                     {
-                        if (charSpan.Slice(i, 1).Equals(chSpan, comparison))
+                        if (txt.Slice(i, 1).Equals(chSpan, comparison))
                             return i;
                     }
                 }
@@ -103,7 +123,7 @@ public static class TextExtensions
                 {
                     for (var i = end - 1; i >= offset; i--)
                     {
-                        if (charSpan.Slice(i, 1).Equals(chSpan, comparison))
+                        if (txt.Slice(i, 1).Equals(chSpan, comparison))
                             return i;
                     }
                 }
@@ -122,25 +142,25 @@ public static class TextExtensions
                 return 0;
 
             // resolve the search range
-            if (!searchRange.TryGetOffsetAndLength(charSpan.Length, out int offset, out int length))
+            if (!searchRange.TryGetOffsetAndLength(txt.Length, out int offset, out int length))
             {
                 offset = 0;
-                length = charSpan.Length;
+                length = txt.Length;
             }
 
             if (firstToLast)
             {
-                var i = charSpan.Slice(offset, length).IndexOf(subtext, comparison);
+                var i = txt.Slice(offset, length).IndexOf(subtext, comparison);
 
                 if (i >= 0)
                 {
-                    return (i + offset);
+                    return i + offset;
                 }
             }
             else
             {
 #if NET6_0_OR_GREATER
-                var i = charSpan.Slice(offset, length).LastIndexOf(subtext, comparison);
+                var i = txt.Slice(offset, length).LastIndexOf(subtext, comparison);
 #else
                 int i;
                 if (comparison == StringComparison.Ordinal)
@@ -166,7 +186,7 @@ fin:
 
                 if (i >= 0)
                 {
-                    return (i + offset);
+                    return i + offset;
                 }
             }
 
@@ -181,6 +201,39 @@ fin:
 //        {
 //            throw new NotImplementedException();
 //        }
+
 #endregion
+
+        /// <summary>
+        /// Efficiently convert a <see cref="ReadOnlySpan{T}">ReadOnlySpan&lt;char&gt;</see> to a <see cref="string"/>
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public string AsString()
+        {
+#if NETFRAMEWORK || NETSTANDARD2_0
+        unsafe
+        {
+            fixed (char* ptr = text)
+            {
+                return new string(ptr, 0, text.Length);
+            }
+        }
+#else
+            return new string(txt);
+#endif
+        }
+
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public string AsString(int start) => txt.Slice(start).AsString();
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public string AsString(Index start) => txt.Slice(start).AsString();
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public string AsString(int start, int length) => txt.Slice(start, length).AsString();
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public string AsString(Index start, int length) => txt.Slice(start, length).AsString();
     }
 }
