@@ -79,128 +79,100 @@ public static class TextExtensions
         {
             // resolve the search range
             if (!searchRange.TryGetOffsetAndLength(txt.Length, out int offset, out int length))
-            {
-                offset = 0;
-                length = txt.Length;
-            }
+                return default;
 
-            int end = offset + length;
+            var slice = txt.Slice(offset, length);
+            int i;
 
-            // ordinal comparison is fast
             if (comparison == StringComparison.Ordinal)
             {
                 if (firstToLast)
                 {
-                    for (var i = offset; i < end; i++)
-                    {
-                        if (txt[i] == ch)
-                            return i;
-                    }
+                    i = slice.IndexOf(ch);
                 }
                 else
                 {
-                    for (var i = end - 1; i >= offset; i--)
-                    {
-                        if (txt[i] == ch)
-                            return i;
-                    }
+                    i = slice.LastIndexOf(ch);
                 }
             }
             else
             {
-                // we have to use spans with other comparision types
-                text chSpan = ch.AsSpan();
-
+                var chSpan = ch.AsSpan();
                 if (firstToLast)
                 {
-                    for (var i = offset; i < end; i++)
-                    {
-                        if (txt.Slice(i, 1).Equals(chSpan, comparison))
-                            return i;
-                    }
+                    i = slice.IndexOf(chSpan, comparison);
                 }
                 else
                 {
-                    for (var i = end - 1; i >= offset; i--)
-                    {
-                        if (txt.Slice(i, 1).Equals(chSpan, comparison))
-                            return i;
-                    }
+                    i = slice.LastIndexOf(chSpan, comparison);
                 }
             }
-            return default;
+
+            if (i < 0)
+                return default;
+
+            return i + offset;
         }
 
         public Option<int> FindIndexOf(
-            scoped text subtext,
+            scoped text match,
             bool firstToLast = true,
             Range? searchRange = null,
             StringComparison comparison = StringComparison.Ordinal)
         {
-            int subtextLength = subtext.Length;
-            if (subtextLength == 0)
+            if (match.Length == 0)
                 return 0;
 
             // resolve the search range
             if (!searchRange.TryGetOffsetAndLength(txt.Length, out int offset, out int length))
-            {
-                offset = 0;
-                length = txt.Length;
-            }
+                return default;
 
+            var slice = txt.Slice(offset, length);
+            int i;
             if (firstToLast)
             {
-                var i = txt.Slice(offset, length).IndexOf(subtext, comparison);
-
-                if (i >= 0)
-                {
-                    return i + offset;
-                }
+                i = slice.IndexOf(match, comparison);
             }
             else
             {
-#if NET6_0_OR_GREATER
-                var i = txt.Slice(offset, length).LastIndexOf(subtext, comparison);
-#else
-                int i;
-                if (comparison == StringComparison.Ordinal)
-                {
-                    i = charSpan.Slice(offset, length).LastIndexOf(subtext);
-                }
-                else
-                {
-                    var f = subtext[0];
-                    var slice = charSpan.Slice(offset, length);
-                    for (i = slice.Length - subtextLength; i >= 0; i--)
-                    {
-                        if (subtext[i] == f && subtext.Slice(i, subtextLength).Equals(subtext, comparison))
-                        {
-                            goto fin;
-                        }
-                    }
-                    return default;
-                }
-
-fin:
-#endif
-
-                if (i >= 0)
-                {
-                    return i + offset;
-                }
+                i = slice.LastIndexOf(match, comparison);
             }
 
-            return default;
+            if (i < 0)
+                return default;
+
+            return i + offset;
         }
 
-//        public Option<int> FindIndexOfAny(
-//            scoped text characters,
-//            bool firstToLast = true,
-//            Range? searchRange = null,
-//            StringComparison comparison = StringComparison.Ordinal)
-//        {
-//            throw new NotImplementedException();
-//        }
+        //public Option<int> FindIndexOfAny(
+        //    scoped text characters,
+        //    bool firstToLast = true,
+        //    Range? searchRange = null,
+        //    StringComparison comparison = StringComparison.Ordinal)
+        //{
+        //    if (characters.Length == 0)
+        //        return 0;
+//
+        //    // resolve the search range
+        //    if (!searchRange.TryGetOffsetAndLength(txt.Length, out int offset, out int length))
+        //        return default;
+//
+        //    var slice = txt.Slice(offset, length);
+        //    int i;
+        //    if (firstToLast)
+        //    {
+        //        i = slice.IndexOfAny(characters, comparison);
+        //    }
+        //    else
+        //    {
+        //        i = slice.LastIndexOfAny(characters, comparison);
+        //    }
+//
+        //    if (i < 0)
+        //        return default;
+//
+        //    return i + offset;
+        //}
 
 #endregion
 

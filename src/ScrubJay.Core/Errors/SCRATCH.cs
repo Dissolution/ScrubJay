@@ -16,13 +16,30 @@ public static partial class Ex
         throw new ArgRangeException(Argument.Capture(index, indexName), message);
     }
 
-
     public static ArgRangeException InvalidIndex(Index index, int available,
         string? additionalInfo = null,
         [CallerArgumentExpression(nameof(index))]
         string? indexName = null)
     {
         var message = CreateMessage($"Index {index} was not in [0, {available}).", additionalInfo);
+        throw new ArgRangeException(Argument.Capture(index, indexName), message);
+    }
+
+    public static ArgRangeException InvalidInsertIndex(int index, int available,
+        string? additionalInfo = null,
+        [CallerArgumentExpression(nameof(index))]
+        string? indexName = null)
+    {
+        var message = CreateMessage($"Insertion Index {index} was not in [0, {available}].", additionalInfo);
+        throw new ArgRangeException(Argument.Capture(index, indexName), message);
+    }
+
+    public static ArgRangeException InvalidInsertIndex(Index index, int available,
+        string? additionalInfo = null,
+        [CallerArgumentExpression(nameof(index))]
+        string? indexName = null)
+    {
+        var message = CreateMessage($"Insertion Index {index} was not in [0, {available}].", additionalInfo);
         throw new ArgRangeException(Argument.Capture(index, indexName), message);
     }
 }
@@ -48,6 +65,26 @@ public static partial class Throw
         string? indexName = null)
     {
         throw Ex.InvalidIndex(index, available, additionalInfo, indexName);
+    }
+
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void InvalidInsertIndex(int index, int available,
+        string? additionalInfo = null,
+        [CallerArgumentExpression(nameof(index))]
+        string? indexName = null)
+    {
+        throw Ex.InvalidInsertIndex(index, available, additionalInfo, indexName);
+    }
+
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void InvalidInsertIndex(Index index, int available,
+        string? additionalInfo = null,
+        [CallerArgumentExpression(nameof(index))]
+        string? indexName = null)
+    {
+        throw Ex.InvalidInsertIndex(index, available, additionalInfo, indexName);
     }
 }
 
@@ -76,6 +113,29 @@ public static partial class Validate
             return Ex.InvalidIndex(index, available, additionalInfo, indexName);
         return index;
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Result<int, Exception> InsertIndex(int index, int available,
+        string? additionalInfo = null,
+        [CallerArgumentExpression(nameof(index))]
+        string? indexName = null)
+    {
+        if ((uint)index > (uint)available)
+            return Ex.InvalidInsertIndex(index, available, additionalInfo, indexName);
+        return index;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Result<Index, Exception> InsertIndex(Index index, int available,
+        string? additionalInfo = null,
+        [CallerArgumentExpression(nameof(index))]
+        string? indexName = null)
+    {
+        int offset = index.GetOffset(available);
+        if ((uint)offset > (uint)available)
+            return Ex.InvalidInsertIndex(index, available, additionalInfo, indexName);
+        return index;
+    }
 }
 
 [PublicAPI]
@@ -100,6 +160,27 @@ public static partial class Demand
         int offset = index.GetOffset(available);
         if ((uint)offset >= (uint)available)
             Throw.InvalidIndex(index, available, additionalInfo, indexName);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void InsertIndex(int index, int available,
+        string? additionalInfo = null,
+        [CallerArgumentExpression(nameof(index))]
+        string? indexName = null)
+    {
+        if ((uint)index > (uint)available)
+            Throw.InvalidInsertIndex(index, available, additionalInfo, indexName);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void InsertIndex(Index index, int available,
+        string? additionalInfo = null,
+        [CallerArgumentExpression(nameof(index))]
+        string? indexName = null)
+    {
+        int offset = index.GetOffset(available);
+        if ((uint)offset > (uint)available)
+            Throw.InvalidInsertIndex(index, available, additionalInfo, indexName);
     }
 }
 
@@ -128,4 +209,28 @@ public static partial class Ensure
             Throw.InvalidIndex(index, available, additionalInfo, indexName);
         return offset;
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int InsertIndex(int index, int available,
+        string? additionalInfo = null,
+        [CallerArgumentExpression(nameof(index))]
+        string? indexName = null)
+    {
+        if ((uint)index > (uint)available)
+            Throw.InvalidInsertIndex(index, available, additionalInfo, indexName);
+        return index;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int InsertIndex(Index index, int available,
+        string? additionalInfo = null,
+        [CallerArgumentExpression(nameof(index))]
+        string? indexName = null)
+    {
+        int offset = index.GetOffset(available);
+        if ((uint)offset > (uint)available)
+            Throw.InvalidInsertIndex(index, available, additionalInfo, indexName);
+        return offset;
+    }
+
 }

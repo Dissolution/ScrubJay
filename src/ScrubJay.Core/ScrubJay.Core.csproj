@@ -22,7 +22,8 @@
         <Using Include="ScrubJay.Generics"/>
         <Using Include="ScrubJay.Functional"/>
         <Using Include="ScrubJay.Functional.Extensions"/>
-        <Using Include="ScrubJay.Extensions"/>
+        <Using Include="ScrubJay.Errors"/>
+        <Using Include="ScrubJay.Extensions"/>        
     </ItemGroup>
     
     <ItemGroup>

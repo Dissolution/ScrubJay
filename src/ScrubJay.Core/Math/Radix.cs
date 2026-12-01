@@ -1,3 +1,4 @@
+using ScrubJay.Errors;
 using ScrubJay.Text;
 
 namespace ScrubJay.Math;

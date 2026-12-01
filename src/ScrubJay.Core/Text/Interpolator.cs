@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.ComponentModel;
+using ScrubJay.Errors;
 
 namespace ScrubJay.Text;
 
@@ -8,7 +9,7 @@ namespace ScrubJay.Text;
 [InterpolatedStringHandler]
 [StructLayout(LayoutKind.Auto)]
 public ref struct Interpolator :
-    ITextBuilder,
+    ITextWriter,
     IBufferWriter<char>,
     IDisposable
 {
@@ -250,7 +251,7 @@ public ref struct Interpolator :
         // do not actually dispose interpolatedText
     }
 
-    void ITextBuilder.WriteFormatted<T>(T? value, string? format, IFormatProvider? provider) where T : default => Format<T>(value, format, provider);
+    void ITextWriter.WriteFormatted<T>(T? value, string? format, IFormatProvider? provider) where T : default => Format<T>(value, format, provider);
 
 #endregion
 
@@ -480,5 +481,5 @@ public ref struct Interpolator :
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly override string ToString() => new string(_chars.Slice(0, _position));
+    public override readonly string ToString() => new string(_chars.Slice(0, _position));
 }
