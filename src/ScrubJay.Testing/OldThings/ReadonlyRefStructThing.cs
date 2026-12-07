@@ -1,9 +1,8 @@
 // ReSharper disable All
 
-using ScrubJay.Testing.OldThings;
 #pragma warning disable
 
-namespace ScrubJay.Polyfills.Tests.Things;
+namespace ScrubJay.Testing.OldThings;
 
 public readonly ref struct ReadonlyRefStructThing
 {

@@ -1,7 +1,5 @@
 #pragma warning disable CA1066
 
-using ScrubJay.Extensions;
-
 namespace ScrubJay.Debugging.Destinations.Console;
 
 [PublicAPI]

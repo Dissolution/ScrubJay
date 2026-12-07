@@ -1,5 +1,3 @@
-using ScrubJay.Generics;
-
 namespace ScrubJay.Functional;
 
 [PublicAPI]

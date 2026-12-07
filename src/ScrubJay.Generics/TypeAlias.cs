@@ -288,6 +288,6 @@ public static class TypeAlias
 #if NET9_0_OR_GREATER
     public static string For<I>(in I? instance)
         where I : allows ref struct
-        => For(Anything.GetType<I>(in instance));
+        => For(Anything.GetType<I>(instance));
 #endif
 }

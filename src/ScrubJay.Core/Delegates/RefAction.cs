@@ -6,9 +6,3 @@ public delegate void RefAction<T>(ref T value)
     where T : allows ref struct
 #endif
 ;
-
-[PublicAPI]
-public delegate void SpanAction<T>(Span<T> span);
-
-[PublicAPI]
-public delegate void ReadOnlySpanAction<T>(ReadOnlySpan<T> span);

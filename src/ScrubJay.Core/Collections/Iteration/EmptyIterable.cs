@@ -1,7 +1,5 @@
 #pragma warning disable CA1010
 
-using ScrubJay.Errors;
-
 namespace ScrubJay.Collections.Iteration;
 
 [PublicAPI]

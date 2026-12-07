@@ -1,5 +1,4 @@
 using System.Buffers;
-using ScrubJay.Errors;
 
 namespace ScrubJay.Text.Splitting;
 

@@ -2,17 +2,6 @@ namespace ScrubJay.Comparison;
 
 public static partial class Relate
 {
-    public static int Compare(scoped text left, scoped text right)
-    {
-        return left.CompareTo(right, StringComparison.Ordinal);
-    }
-
-    public static int Compare(scoped text left, scoped text right, StringComparison comparison)
-    {
-        return left.CompareTo(right, comparison);
-    }
-
-
     public static int Compare<T>(ReadOnlySpan<T> left, ReadOnlySpan<T> right)
     {
         return left.SequenceCompareTo(right);

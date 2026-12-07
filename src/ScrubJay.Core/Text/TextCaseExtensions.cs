@@ -8,17 +8,6 @@ using ScrubJay.Text.Building;
 namespace ScrubJay.Text;
 
 [PublicAPI]
-public enum TextCase
-{
-    Default = 0,
-    Lower,
-    Upper,
-    Camel,
-    Pascal,
-    Title,
-}
-
-[PublicAPI]
 public static class TextCaseExtensions
 {
     private static readonly CultureInfo _culture = CultureInfo.CurrentCulture;

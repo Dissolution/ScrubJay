@@ -1,3 +1,5 @@
+using ScrubJay.Enums;
+
 namespace ScrubJay.Text.Building;
 
 [PublicAPI]
@@ -54,7 +56,6 @@ public abstract class FluentTextBuilder<B> : TextBuilderBase
     }
 
 #endregion
-
 
 #region Append
 
@@ -260,14 +261,57 @@ public abstract class FluentTextBuilder<B> : TextBuilderBase
         return Self;
     }
 
+    public B Repeat<T>(int count, T? value)
+    {
+        if (count <= 0 || value is null)
+            return Self;
+
+        int start = _position;
+        Write<T>(value);
+        if (count == 1)
+            return Self;
+
+        int length = _position - start;
+        if (length == 0)
+            return Self;
+
+        text valueText = _chars.Slice(start, length);
+        var toAdd = length * (count - 1);
+        EnsureCanAdd(toAdd);
+
+        Span<char> dest = _chars;
+        int pos = _position;
+        for (var i = 1; i < count; i++)
+        {
+            valueText.CopyTo(dest.Slice(pos));
+            pos += length;
+        }
+
+        _position = pos;
+        return Self;
+    }
+
+    public B Repeat<T>(int count, T value, Action<B, T>? valueBuild)
+    {
+        if (count <= 0 || valueBuild is null)
+            return Self;
+
+        for (int i = 0; i < count; i++)
+        {
+            valueBuild(Self, value);
+        }
+
+        return Self;
+    }
+
     public B Repeat(int count, Action<B>? build)
     {
-        if (count > 0 && build is not null)
+        if (count <= 0 || build is null)
+            return Self;
+
+        for (int i = 0; i < count; i++)
         {
-            for (int i = 0; i < count; i++)
-            {
-                build(Self);
-            }
+            build(Self);
         }
 
         return Self;
@@ -529,6 +573,64 @@ public abstract class FluentTextBuilder<B> : TextBuilderBase
 //        return Insert(start, TextHelper.Repeat(pre, paddingChar))
 //            .Repeat(post, paddingChar);
 //    }
+
+#endregion
+
+#region Insertion
+
+    public B Insert(int index, char ch)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    public B Insert(Index index, char ch)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    public B Insert(int index, scoped text txt)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    public B Insert(Index index, scoped text txt)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    public B Insert(int index, string? str)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    public B Insert(Index index, string? str)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    public B Insert<T>(int index, T? value)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    public B Insert<T>(Index index, T? value)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    public B Insert(int index, Action<B>? build)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    public B Insert(Index index, Action<B>? build)
+    {
+        throw Ex.NotImplemented();
+    }
+
+#endregion
+
+#region Allocate
 
 #endregion
 

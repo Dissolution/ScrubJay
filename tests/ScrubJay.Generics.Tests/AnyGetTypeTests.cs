@@ -75,7 +75,7 @@ public class AnyGetTypeTests
         static Type? testGetType<I>(in I? instance)
             where I : allows ref struct
         {
-            return Anything.GetType<I>(in instance);
+            return Anything.GetType<I>(instance);
         }
     }
 }

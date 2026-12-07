@@ -1,4 +1,3 @@
-using ScrubJay.Errors;
 using ScrubJay.Text;
 
 namespace ScrubJay.Math;
@@ -12,7 +11,7 @@ public static partial class Radix
     {
         var radix = (ulong)symbols.Length;
         if (radix < 2UL)
-            return Ex.ArgRange(symbols, "There must be at least 2 symbols.");
+            return Ex.Arg(symbols, "There must be at least 2 symbols.");
 
         using Interpolator buffer = stackalloc char[1024];
         do
@@ -33,10 +32,10 @@ public static partial class Radix
         scoped text symbols)
     {
         if (number <= BigInteger.Zero)
-            return Ex.ArgRange(number, "must be Zero or greater.");
+            return Ex.Arg(number, "must be Zero or greater.");
         BigInteger radix = symbols.Length;
         if (radix <= BigInteger.One)
-            return Ex.ArgRange(symbols, "must be at least 2 symbols.");
+            return Ex.Arg(symbols, "must be at least 2 symbols.");
 
         using Interpolator buffer = stackalloc char[1024];
         do
@@ -58,10 +57,10 @@ public static partial class Radix
         where N : INumber<N>
     {
         if (number <= N.Zero)
-            return Ex.ArgRange(number, "must be Zero or greater.");
+            return Ex.Arg(number, "must be Zero or greater.");
         N radix = N.CreateChecked(symbols.Length);
         if (radix <= N.One)
-            return Ex.ArgRange(symbols, "must be at least 2 symbols.");
+            return Ex.Arg(symbols, "must be at least 2 symbols.");
 
         using Interpolator buffer = stackalloc char[1024];
         do
@@ -83,10 +82,10 @@ public static partial class Radix
         where N : INumber<N>
     {
         if (radixed.IsEmpty)
-            return Ex.ArgRange(radixed, "encoded string was invalid");
+            return Ex.Arg(radixed, "encoded string was invalid");
         var radix = symbols.Length;
         if (radix <= 1)
-            return Ex.ArgRange(symbols, "must be at least 2 symbols.");
+            return Ex.Arg(symbols, "must be at least 2 symbols.");
 
         N number = N.Zero;
 

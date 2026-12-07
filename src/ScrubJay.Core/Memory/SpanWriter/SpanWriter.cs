@@ -1,4 +1,3 @@
-using ScrubJay.Errors;
 using ScrubJay.Text;
 
 namespace ScrubJay.Memory.SpanWriter;

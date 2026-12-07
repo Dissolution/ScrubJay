@@ -1,130 +1,20 @@
+﻿#pragma warning disable CA1034, CA1045, CA1062, CA1200
+#pragma warning disable IDE0060, IDE0022
+#pragma warning disable CA1307
 // ReSharper disable EntityNameCapturedOnly.Global
+// ReSharper disable ArrangeMethodOrOperatorBody
+// ReSharper disable InvokeAsExtensionMethod
 
-using ScrubJay.Extensions;
-using static InlineIL.IL;
 
 namespace ScrubJay.Text;
 
+/// <summary>
+/// Methods for efficiently working on textual types (<see cref="char"/>, <see cref="string"/>, <see cref="text">ReadOnlySpan&lt;char&gt;</see>
+/// </summary>
 [PublicAPI]
-public static partial class TextHelper
+public static class TextHelper
 {
-    internal static unsafe class Notsafe
-    {
-#region CopyCharacters
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void CopyCharacters(char* source, char* dest, uint charCount)
-        {
-            Emit.Ldarg(nameof(dest));
-            Emit.Ldarg(nameof(source));
-            Emit.Ldarg(nameof(charCount));
-            Emit.Sizeof<char>();
-            Emit.Mul();
-            Emit.Unaligned(0x1);
-            Emit.Cpblk();
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void CopyCharacters(ref readonly char source, ref char dest, uint charCount)
-        {
-            Emit.Ldarg(nameof(dest));
-            Emit.Ldarg(nameof(source));
-            Emit.Ldarg(nameof(charCount));
-            Emit.Sizeof<char>();
-            Emit.Mul();
-            Emit.Cpblk();
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void CopyCharacters(scoped ReadOnlySpan<char> source, scoped Span<char> dest, int charCount)
-        {
-            CopyCharacters(
-                ref MemoryMarshal.GetReference(source),
-                ref MemoryMarshal.GetReference(dest),
-                (uint)charCount);
-        }
-
-#endregion
-
-#region InitCharacters
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void InitCharacters(char* charPtr, uint charCount)
-        {
-            Emit.Ldarg(nameof(charPtr));
-            Emit.Ldc_I4_0();
-            Emit.Ldarg(nameof(charCount));
-            Emit.Sizeof<char>();
-            Emit.Mul();
-            Emit.Initblk();
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void InitCharacters(ref char firstChar, uint charCount)
-        {
-            Emit.Ldarg(nameof(firstChar));
-            Emit.Ldc_I4_0();
-            Emit.Ldarg(nameof(charCount));
-            Emit.Sizeof<char>();
-            Emit.Mul();
-            Emit.Initblk();
-        }
-
-#endregion
-    }
-
-#region Clear
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Clear(scoped Span<char> characters)
-    {
-        Notsafe.InitCharacters(ref MemoryMarshal.GetReference(characters), (uint)characters.Length);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void Clear(char[]? chars)
-    {
-        if (chars is not null)
-        {
-            unsafe
-            {
-                fixed (char* ptr = chars)
-                {
-                    Notsafe.InitCharacters(ptr, (uint)chars.Length);
-                }
-            }
-        }
-    }
-
-#endregion
-
-#region (Try)CopyTo
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool TryCopyTo(scoped ReadOnlySpan<char> source, scoped Span<char> dest)
-    {
-        int len = source.Length;
-        if (len <= dest.Length)
-        {
-            Notsafe.CopyCharacters(source, dest, len);
-            return true;
-        }
-        return false;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool TryCopyTo(string source, scoped Span<char> dest)
-    {
-        int len = source.Length;
-        if (len <= dest.Length)
-        {
-            Notsafe.CopyCharacters(source, dest, len);
-            return true;
-        }
-        return false;
-    }
-
-#endregion
+#region Unboxing
 
     public static bool CanUnboxText(object? obj)
     {
@@ -164,5 +54,217 @@ public static partial class TextHelper
 
         text = default;
         return false;
+    }
+
+#endregion
+
+
+
+#region Contains
+
+    public static bool Contains(string? str, char match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (str is null)
+            return false;
+        return str.Contains(match, comparison);
+    }
+
+    public static bool Contains(string? str, string? match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (str is null || match is null)
+            return false;
+        return MemoryExtensions.Contains(str.AsSpan(), match.AsSpan(), comparison);
+    }
+
+    public static bool Contains(string? str, text match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (str is null)
+            return false;
+        return MemoryExtensions.Contains(str.AsSpan(), match, comparison);
+    }
+
+    public static bool Contains(text text, char match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        return MemoryExtensions.Contains(text, match.AsSpan(), comparison);
+    }
+
+    public static bool Contains(text text, string? match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (match is null)
+            return false;
+        return MemoryExtensions.Contains(text, match.AsSpan(), comparison);
+    }
+
+    public static bool Contains(text text, text match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        return MemoryExtensions.Contains(text, match, comparison);
+    }
+
+#endregion
+
+#region StartsWith
+
+    public static bool StartsWith(string? str, string? match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (str is null || match is null)
+            return false;
+        return MemoryExtensions.StartsWith(str.AsSpan(), match.AsSpan(), comparison);
+    }
+
+    public static bool StartsWith(string? str, text match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (str is null)
+            return false;
+        return MemoryExtensions.StartsWith(str.AsSpan(), match, comparison);
+    }
+
+    public static bool StartsWith(text text, string? match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (match is null)
+            return false;
+        return MemoryExtensions.StartsWith(text, match.AsSpan(), comparison);
+    }
+
+    public static bool StartsWith(text text, text match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        return MemoryExtensions.StartsWith(text, match, comparison);
+    }
+
+#endregion
+
+#region EndsWith
+
+    public static bool EndsWith(string? str, string? match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (str is null || match is null)
+            return false;
+        return MemoryExtensions.EndsWith(str.AsSpan(), match.AsSpan(), comparison);
+    }
+
+    public static bool EndsWith(string? str, text match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (str is null)
+            return false;
+        return MemoryExtensions.EndsWith(str.AsSpan(), match, comparison);
+    }
+
+    public static bool EndsWith(text text, string? match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        if (match is null)
+            return false;
+        return MemoryExtensions.EndsWith(text, match.AsSpan(), comparison);
+    }
+
+    public static bool EndsWith(text text, text match, StringComparison comparison = StringComparison.Ordinal)
+    {
+        return MemoryExtensions.EndsWith(text, match, comparison);
+    }
+
+#endregion
+
+
+#region Misc.
+
+    public static string Repeat(int count, char ch)
+    {
+        if (count < 0)
+            return string.Empty;
+        return new string(ch, count);
+    }
+
+    public static string Repeat(int count, scoped text text)
+    {
+        int textLength = text.Length;
+        int totalLength = count * textLength;
+        if (totalLength <= 0)
+            return string.Empty;
+        Span<char> buffer = stackalloc char[totalLength];
+        int i = 0;
+        do
+        {
+            text.CopyTo(buffer[i..]);
+            i += textLength;
+        } while (i < totalLength);
+        return buffer.AsString();
+    }
+//
+
+#endregion
+
+    public static int LevenshteinDistance(text source, text target)
+    {
+        int sourceLen = source.Length;
+        int targetLen = target.Length;
+
+        // Fast check for either being empty
+        if (sourceLen == 0)
+            return targetLen;
+        if (targetLen == 0)
+            return sourceLen;
+
+//        // remove any common starting ending characters
+//        var startIndex = 0;
+//        while (startIndex < sourceLen &&
+//            startIndex < targetLen &&
+//            source[startIndex] == target[startIndex])
+//        {
+//            startIndex++;
+//        }
+//
+//        // fast check for ending
+//        if (startIndex >= sourceLen || startIndex >= targetLen)
+//        {
+//            return Math.Abs(sourceLen - targetLen);
+//        }
+//
+//        // remove any common ending characters
+//        while (startIndex < sourceLen &&
+//            startIndex < targetLen &&
+//            source[sourceLen - 1] == target[targetLen - 1])
+//        {
+//            sourceLen--;
+//            targetLen--;
+//        }
+//
+//        if (sourceLen)
+//
+//        var sourceLength = sourceLen - startIndex;
+//        var targetLength = targetLen - startIndex;
+//
+//        source = source.Slice(startIndex, sourceLength);
+//        target = target.Slice(startIndex, targetLength);
+
+        Span<int> previousRow = stackalloc int[target.Length + 1];
+
+        for (int i = 1; i <= targetLen; ++i)
+        {
+            previousRow[i] = i;
+        }
+
+        for (int i = 1; i <= sourceLen; ++i)
+        {
+            int previousDiagonal = previousRow[0];
+            int previousColumn = previousRow[0]++;
+            char sourceChar = source[i - 1];
+
+            for (int j = 1; j <= targetLen; ++j)
+            {
+                int localCost = previousDiagonal;
+                int deletionCost = previousRow[j];
+                if (sourceChar != target[j - 1])
+                {
+                    // The conditional jumps associated with Math.Min only execute
+                    // if the source character is not equal to the target character.
+                    localCost = int.Min(previousColumn, localCost);
+                    localCost = int.Min(deletionCost, localCost);
+                    localCost++;
+                }
+                previousColumn = localCost;
+                previousRow[j] = localCost;
+                previousDiagonal = deletionCost;
+            }
+        }
+
+        return previousRow[target.Length];
     }
 }

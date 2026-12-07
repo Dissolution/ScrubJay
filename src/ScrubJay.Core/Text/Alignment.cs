@@ -1,19 +1,18 @@
-﻿namespace ScrubJay.Text;
+﻿#pragma warning disable CA1008, CA1069
+
+namespace ScrubJay.Text;
 
 /// <summary>
-/// Indicates the alignment of text within a space
+/// Indicates the alignment of text within a space.
 /// </summary>
-/// <remarks>
-/// This is a <see cref="FlagsAttribute"/> <see cref="Enum"/> so that a bias can be indicated for centering operations<br/>
-/// <i>e.g.</i> <c>Left | Center</c> is a left-bias when there is an uneven amount of spacing<br/>
-/// <c>Left | Right</c> is considered an invalid <see cref="Alignment"/>
-/// </remarks>
 [PublicAPI]
 [Flags]
 public enum Alignment
 {
-    None = 0,
-    Left = 1 << 0,
-    Right = 1 << 1,
-    Center = 1 << 2,
+    Left = 0,
+    Right = 1 << 0,
+    Center = 1 << 1,
+
+    CenterLeft = Center | Left,
+    CenterRight = Center | Right,
 }

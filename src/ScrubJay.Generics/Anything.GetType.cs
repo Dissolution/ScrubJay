@@ -21,7 +21,7 @@ public static partial class Anything
 
     [OverloadResolutionPriority(90)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Type GetType<T>(in T? value)
+    public static Type GetType<T>(T? value, Constrain.AllowsRefStruct<T> _ = default)
         where T : allows ref struct
     {
         return AnythingGetTypeCache<T>.Invoke(in value);

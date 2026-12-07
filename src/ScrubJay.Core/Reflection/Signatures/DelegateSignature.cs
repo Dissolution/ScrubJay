@@ -40,11 +40,12 @@ public class DelegateSignature :
 
     public override string ToString()
     {
-        using Interpolator interpolator = new();
-        interpolator.Write('(');
-        interpolator.Delimit(", ", ParameterTypes, static (b, t) => b.Write(t.Alias));
-        interpolator.Write(")->");
-        interpolator.Write(ReturnType.Alias);
-        return interpolator.ToString();
+        //using Interpolator interpolator = new();
+        //interpolator.Write('(');
+        //interpolator.Delimit(", ", ParameterTypes, static (b, t) => b.Write(t.Alias));
+        //interpolator.Write(")->");
+        //interpolator.Write(ReturnType.Alias);
+        //return interpolator.ToString();
+        throw Ex.NotImplemented();
     }
 }

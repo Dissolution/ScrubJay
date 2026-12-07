@@ -1,6 +1,6 @@
 using System.Buffers;
 using System.ComponentModel;
-using ScrubJay.Errors;
+using ScrubJay.Collections.Pooling;
 
 namespace ScrubJay.Text;
 
@@ -9,7 +9,6 @@ namespace ScrubJay.Text;
 [InterpolatedStringHandler]
 [StructLayout(LayoutKind.Auto)]
 public ref struct Interpolator :
-    ITextWriter,
     IBufferWriter<char>,
     IDisposable
 {
@@ -76,13 +75,13 @@ public ref struct Interpolator :
 
     public Interpolator(int minCapacity)
     {
-        _chars = _rentedArray = TextPool.Rent(minCapacity);
+        _chars = _rentedArray = ArrayNest<char>.Shared.Rent(minCapacity);
         _position = 0;
     }
 
     public Interpolator(int literalLength, int formattedCount)
     {
-        _chars = _rentedArray = TextPool.Rent(literalLength, formattedCount);
+        _chars = _rentedArray = ArrayNest<char>.Shared.Rent(literalLength + (formattedCount * 16));
         _position = 0;
     }
 
@@ -112,12 +111,12 @@ public ref struct Interpolator :
     internal void GrowTo(int minCapacity)
     {
         int newCapacity = int.Max(minCapacity, _chars.Length * 2);
-        char[] newArray = TextPool.Rent(newCapacity);
+        char[] newArray = ArrayNest<char>.Shared.Rent(newCapacity);
         _chars.Slice(0, _position).CopyTo(newArray);
 
         char[]? toReturn = _rentedArray;
         _chars = _rentedArray = newArray;
-        TextPool.Return(toReturn);
+        ArrayNest<char>.Shared.Return(toReturn);
     }
 
 #endregion
@@ -250,8 +249,6 @@ public ref struct Interpolator :
         _position = interpolatedText._position;
         // do not actually dispose interpolatedText
     }
-
-    void ITextWriter.WriteFormatted<T>(T? value, string? format, IFormatProvider? provider) where T : default => Format<T>(value, format, provider);
 
 #endregion
 
@@ -469,7 +466,7 @@ public ref struct Interpolator :
     {
         char[]? toReturn = _rentedArray;
         this = default;
-        TextPool.Return(toReturn);
+        ArrayNest<char>.Shared.Return(toReturn);
     }
 
     [HandlesResourceDisposal]

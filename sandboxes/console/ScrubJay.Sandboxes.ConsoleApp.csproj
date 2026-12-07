@@ -5,6 +5,7 @@
         <RootNamespace>ScrubJay.Sandboxes.ConsoleApp</RootNamespace>
         <TargetFramework>net11.0</TargetFramework>
     </PropertyGroup>
+    
     <ItemGroup>
         <ProjectReference Include="..\..\src\ScrubJay.Core\ScrubJay.Core.csproj" />
         <ProjectReference Include="..\..\src\ScrubJay.Generics\ScrubJay.Generics.csproj"/>

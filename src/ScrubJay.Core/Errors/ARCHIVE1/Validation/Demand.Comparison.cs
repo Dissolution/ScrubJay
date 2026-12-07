@@ -106,7 +106,7 @@
 //    private static void ThrowNotInRange<T>(T value, LowerBound<T> lowerBound, UpperBound<T> upperBound, string? paramName)
 //        where T : IComparable<T>
 //    {
-//        throw Ex.ArgRange(value, lowerBound, upperBound, paramName);
+//        throw Ex.Arg(value, lowerBound, upperBound, paramName);
 //    }
 //
 //    public static void InRange<T>(T value, LowerBound<T> lowerBound, UpperBound<T> upperBound,

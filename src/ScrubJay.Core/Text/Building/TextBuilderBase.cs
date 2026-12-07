@@ -1,3 +1,5 @@
+using ScrubJay.Collections.Pooling;
+
 namespace ScrubJay.Text.Building;
 
 [PublicAPI]
@@ -62,25 +64,47 @@ public partial class TextBuilderBase
 
     protected TextBuilderBase(int minCapacity)
     {
-        _chars = TextPool.Rent(minCapacity);
+        _chars = ArrayNest<char>.Shared.Rent(minCapacity);
         _position = 0;
     }
 
 #region Grow
 
-    internal void GrowBy(int additionalChars)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void GrowCore(int newCapacity)
     {
-        GrowTo(_position + additionalChars);
-    }
-
-    internal void GrowTo(int minCapacity)
-    {
-        int newCapacity = int.Max(minCapacity, _chars.Length * 2);
-        char[] newArray = TextPool.Rent(newCapacity);
+        Debug.Assert(Capacity == 0 || newCapacity > Capacity);
+        char[] newArray = ArrayNest<char>.Shared.Rent(newCapacity);
         _chars.Slice(0, _position).CopyTo(newArray);
 
-        char[] toReturn = Interlocked.Exchange(ref _chars, newArray);
-        TextPool.Return(toReturn);
+        ArrayNest<char>.Shared.Return(_chars);
+        _chars = newArray;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void GrowBy(int additionalChars)
+    {
+        if (additionalChars <= 0)
+            return;
+        var newCapacity = _chars.Length + additionalChars;
+        GrowCore(newCapacity);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void GrowTo(int minCapacity)
+    {
+        if (minCapacity <= Capacity)
+            return;
+
+        int newCapacity = int.Max(minCapacity, _chars.Length * 2);
+        GrowCore(newCapacity);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Grow()
+    {
+        int newCapacity = (_chars.Length + _position) * 2;
+        GrowCore(newCapacity);
     }
 
     public void EnsureCanAdd(int count)
@@ -263,6 +287,35 @@ public partial class TextBuilderBase
 
 #endregion
 
+    public void Advance(int count)
+    {
+        if (_position + (uint)count > _chars.Length)
+            throw Ex.InvalidOperation($"Cannot advance {count} characters.");
+
+        _position += count;
+    }
+
+    public bool TryAdvance(int count)
+    {
+        if (_position + (uint)count > _chars.Length)
+            return false;
+
+        _position += count;
+        return true;
+    }
+
+    public Span<char> Allocate(int minCapacity)
+    {
+        minCapacity = int.Max(minCapacity, ArrayPoolNest<char>.Default.MinArrayLength);
+        if (minCapacity + _position > _chars.Length)
+        {
+            GrowBy(minCapacity);
+        }
+
+        Debug.Assert(Capacity >= minCapacity);
+        return _chars.Slice(_position);
+    }
+
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Span<char> AsSpan() => _chars.Slice(0, _position);
@@ -278,14 +331,14 @@ public partial class TextBuilderBase
     {
         return Written.TryCopyTo(destination);
     }
-    
-    
+
+
     [HandlesResourceDisposal]
     public virtual void Dispose()
     {
         _position = 0;
         char[] toReturn = Interlocked.Exchange(ref _chars, []);
-        TextPool.Return(toReturn);
+        ArrayNest<char>.Shared.Return(toReturn);
     }
 
     [HandlesResourceDisposal]

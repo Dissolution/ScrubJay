@@ -5,7 +5,6 @@ using System.Buffers;
 namespace ScrubJay.Text.Building;
 
 public partial class TextBuilderBase :
-    ITextBuilder,
     IBufferWriter<char>,
     IList<char>,
     IReadOnlyList<char>,
@@ -30,13 +29,7 @@ public partial class TextBuilderBase :
 
 #region IBufferWriter<char>
 
-    void IBufferWriter<char>.Advance(int count)
-    {
-        if ((uint)_position + (uint)count > _chars.Length)
-            throw new InvalidOperationException($"Cannot advance {count} characters");
 
-        _position += count;
-    }
 
     Memory<char> IBufferWriter<char>.GetMemory(int sizeHint)
     {
@@ -101,7 +94,7 @@ public partial class TextBuilderBase :
         throw Ex.NotImplemented();
     }
 
-    IEnumerator IEnumerable.GetEnumerator() => new TextBuilderEnumerator<TextBuilderBase>(this);
+    IEnumerator IEnumerable.GetEnumerator() => throw Ex.NotImplemented();
 
-    IEnumerator<char> IEnumerable<char>.GetEnumerator() => new TextBuilderEnumerator<TextBuilderBase>(this);
+    IEnumerator<char> IEnumerable<char>.GetEnumerator() =>throw Ex.NotImplemented();
 }

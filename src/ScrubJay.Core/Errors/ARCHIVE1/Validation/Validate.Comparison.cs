@@ -20,7 +20,7 @@
 //    {
 //        if (!lowerBound.Contains(value) || !upperBound.Contains(value))
 //        {
-//            return Ex.ArgRange(value, lowerBound, upperBound, valueName);
+//            return Ex.Arg(value, lowerBound, upperBound, valueName);
 //        }
 //        return value;
 //    }

@@ -1,5 +1,3 @@
-using ScrubJay.Errors;
-
 namespace ScrubJay.Collections;
 
 [PublicAPI]
