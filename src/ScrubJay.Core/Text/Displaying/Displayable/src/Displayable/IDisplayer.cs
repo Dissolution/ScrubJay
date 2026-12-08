@@ -1,4 +1,5 @@
 using ScrubJay.Text.Building;
+using TextWriter = ScrubJay.Text.Building.TextWriter;
 
 namespace ScrubJay.Text.Displaying.Displayable.Displayable;
 
@@ -13,10 +14,10 @@ public interface IDisplayer<T>
     where T : allows ref struct
 #endif
 {
-    void DisplayTo(in T value, TextBuilderBase textBuilder);
+    void DisplayTo(in T value, TextWriter textBuilder);
 }
 
 public abstract class Displayer<T> : Displayer, IDisplayer<T>
 {
-    public abstract void DisplayTo(in T value, TextBuilderBase textBuilder);
+    public abstract void DisplayTo(in T value, TextWriter textBuilder);
 }

@@ -3,7 +3,7 @@ namespace ScrubJay.Text.Building;
 [PublicAPI]
 public static class TB
 {
-    public static void Newline(TextBuilderBase builder)
+    public static void Newline(TextWriter builder)
     {
         throw Ex.NotImplemented();
     }

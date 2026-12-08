@@ -1,4 +1,5 @@
 using ScrubJay.Text.Building;
+using TextWriter = ScrubJay.Text.Building.TextWriter;
 
 namespace ScrubJay.Text.Displaying;
 
@@ -12,5 +13,5 @@ public interface IDisplayable
         return builder.ToString();
     }
 
-    void DisplayTo(TextBuilderBase textBuilder);
+    void DisplayTo(TextWriter textBuilder);
 }

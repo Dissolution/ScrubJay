@@ -75,7 +75,7 @@ public ref struct InterpolatedTextWriter
         where T : allows ref struct
 #endif
     {
-        _textWriter.Write<T>(value);
+        _textWriter.Write(Anything.ToString(value));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -84,7 +84,7 @@ public ref struct InterpolatedTextWriter
         where T : allows ref struct
 #endif
     {
-        _textWriter.WriteFormatted(value, format);
+        throw Ex.NotImplemented();
     }
 
     [HandlesResourceDisposal]

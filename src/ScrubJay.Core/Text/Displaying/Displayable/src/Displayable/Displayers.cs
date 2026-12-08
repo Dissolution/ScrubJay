@@ -1,5 +1,6 @@
 using ScrubJay.Reflection.Extensions;
 using ScrubJay.Text.Building;
+using TextWriter = ScrubJay.Text.Building.TextWriter;
 
 namespace ScrubJay.Text.Displaying.Displayable.Displayable;
 
@@ -53,7 +54,7 @@ internal static class Displayers
     internal sealed class DisplayableDisplayer<T> : IDisplayer<T>
         where T : IDisplayable
     {
-        public void DisplayTo(in T value, TextBuilderBase textBuilder)
+        public void DisplayTo(in T value, TextWriter textBuilder)
         {
             value.DisplayTo(textBuilder);
         }

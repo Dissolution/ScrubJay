@@ -3,15 +3,13 @@ using System.Buffers;
 namespace ScrubJay.Collections.Pooling;
 
 [PublicAPI]
-public sealed class ArrayPoolNest<T> : ArrayNest<T>
+public sealed class BufferedArrayNest<T> : ArrayNest<T>
 {
     private static readonly bool _autoClear;
     private static readonly int _minArrayLength;
     private static readonly int _maxArrayLength;
 
-    public static ArrayPoolNest<T> Default { get; } = new ArrayPoolNest<T>(ArrayPool<T>.Shared);
-
-    static ArrayPoolNest()
+    static BufferedArrayNest()
     {
         if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
         {
@@ -33,7 +31,7 @@ public sealed class ArrayPoolNest<T> : ArrayNest<T>
         }
     }
 
-    private readonly ArrayPool<T> _arrayPool;
+    private readonly System.Buffers.ArrayPool<T> _arrayPool;
 
     public bool AutoClear { get; init; } = _autoClear;
 
@@ -49,14 +47,14 @@ public sealed class ArrayPoolNest<T> : ArrayNest<T>
         init => field = int.Clamp(value, 8, _maxArrayLength);
     } = _maxArrayLength;
 
-    public ArrayPoolNest(ArrayPool<T> arrayPool)
+    public BufferedArrayNest(System.Buffers.ArrayPool<T> arrayPool)
     {
         _arrayPool = arrayPool.ThrowIfNull();
     }
 
     public override T[] Rent() => Rent(MinArrayLength);
 
-    public override T[] Rent(int minLength) => ArrayPool<T>.Shared.Rent(int.Clamp(minLength, MinArrayLength, MaxArrayLength));
+    public override T[] Rent(int minLength) => System.Buffers.ArrayPool<T>.Shared.Rent(int.Clamp(minLength, MinArrayLength, MaxArrayLength));
 
     public override void Return(T[]? array)
         => Return(array, AutoClear);
@@ -74,6 +72,6 @@ public sealed class ArrayPoolNest<T> : ArrayNest<T>
             return;
         }
 
-        ArrayPool<T>.Shared.Return(array, clear);
+        System.Buffers.ArrayPool<T>.Shared.Return(array, clear);
     }
 }

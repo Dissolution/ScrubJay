@@ -37,6 +37,6 @@ public readonly ref struct Argument<T>
 
     public override string ToString()
     {
-        return $"\"{Name}\": {Type.Alias} = {Anything.ToString(in Value)}";
+        return F($"\"{Name}\": {Type.Alias} = {Value}");
     }
 }

@@ -84,7 +84,7 @@ public static partial class Relate
     public static bool Equate<T>(in T? instance, object? other)
         where T : allows ref struct
     {
-        return Anything.Equals<T>(in instance, other);
+        return Anything.Equals<T>(instance, other);
     }
 #endif
 

@@ -1,5 +1,6 @@
 // ReSharper disable CheckNamespace
 
+using System.Reflection.Emit;
 #pragma warning disable IDE0130, IDE0161
 
 #if !NET9_0_OR_GREATER
@@ -24,6 +25,21 @@ namespace System.Runtime.CompilerServices
         /// The priority of the member.
         /// </summary>
         public int Priority { get; }
+    }
+}
+#endif
+
+#if NETSTANDARD
+namespace ScrubJay.Generics
+{
+    internal static class Extensions
+    {
+        extension(DynamicMethod dynamicMethod)
+        {
+            public D CreateDelegate<D>()
+                where D : Delegate
+                => (D)dynamicMethod.CreateDelegate(typeof(D));
+        }
     }
 }
 #endif

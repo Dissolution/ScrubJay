@@ -9,8 +9,7 @@ namespace ScrubJay.Generics;
 
 public static partial class Anything
 {
-    [OverloadResolutionPriority(100)]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(10)]
     public static bool Equals<T>(T? instance, object? other)
     {
         if (instance is null)
@@ -20,32 +19,32 @@ public static partial class Anything
 
 #if NET9_0_OR_GREATER
 
-    [OverloadResolutionPriority(90)]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Equals<T>(in T? instance, object? other)
-        where T : allows ref struct
-    {
-        return AnythingEqualsObjectCache<T>.Invoke(in instance, other);
-    }
-
-    [OverloadResolutionPriority(90)]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(5)]
     public static bool Equals<T>(T? instance, object? other, Constrain.AllowsRefStruct<T> _ = default)
         where T : allows ref struct
     {
-        return AnythingEqualsObjectCache<T>.Invoke(in instance, other);
+        if (instance is null)
+            return other is null;
+
+        if (!typeof(T).IsValueType)
+            return AsObject(in instance).Equals(other);
+
+        return AnythingEqualsObjectCache<T>.Equals(in instance, other);
     }
+#endif
 
-
-    internal delegate bool AnythingEqualsObject<T>(in T? value, object? other)
-        where T : allows ref struct;
 
     internal static class AnythingEqualsObjectCache<T>
+#if NET9_0_OR_GREATER
         where T : allows ref struct
+#endif
     {
-        public static readonly AnythingEqualsObject<T> Invoke = CreateDelegate();
+        internal delegate bool AnythingEqualsObject(in T value, object? other);
 
-        private static AnythingEqualsObject<T> CreateDelegate()
+        // ReSharper disable once MemberHidesStaticFromOuterClass
+        new public static readonly AnythingEqualsObject Equals = CreateDelegate();
+
+        private static AnythingEqualsObject CreateDelegate()
         {
             var type = typeof(T);
 
@@ -71,37 +70,16 @@ public static partial class Anything
                 equalsObjectMethod = Reflect.Object_Equals_Object;
             }
 
-            var dynamicMethod = Reflect.CreateDynamicMethod<AnythingEqualsObject<T>>($"Anything_Equals_{type.Alias}");
+            var dynamicMethod = Reflect.CreateDynamicMethod<AnythingEqualsObject>($"{type.Alias}_Equals_Object");
             var generator = dynamicMethod.GetILGenerator();
 
-            // Do we have to emit a null check?
-            if (!type.IsValueType)
-            {
-                Label lblNotNull = generator.DefineLabel();
-                generator.Emit(OpCodes.Ldarg_0);
-                generator.Emit(OpCodes.Ldind_Ref);
-                generator.Emit(OpCodes.Brtrue, lblNotNull);
-
-                // instance is null, object must also be null
-                generator.Emit(OpCodes.Ldarg_1);
-                generator.Emit(OpCodes.Ldnull);
-                generator.Emit(OpCodes.Ceq);
-                generator.Emit(OpCodes.Ret);
-
-                // instance is not null, continue
-                generator.MarkLabel(lblNotNull);
-            }
-
-            // call `instance.Equals(object) -> bool`
             generator.Emit(OpCodes.Ldarg_0);
             generator.Emit(OpCodes.Ldarg_1);
             generator.Emit(OpCodes.Constrained, type);
             generator.Emit(OpCodes.Callvirt, equalsObjectMethod);
             generator.Emit(OpCodes.Ret);
 
-            return dynamicMethod.CreateDelegate<AnythingEqualsObject<T>>();
+            return dynamicMethod.CreateDelegate<AnythingEqualsObject>();
         }
     }
-
-#endif
 }

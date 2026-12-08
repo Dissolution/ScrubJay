@@ -1,4 +1,5 @@
 using ScrubJay.Text.Building;
+using TextWriter = ScrubJay.Text.Building.TextWriter;
 
 namespace ScrubJay.Text.Displaying.Displayable.Displayable;
 
@@ -17,7 +18,7 @@ public class SpanFormattableDisplayer<T> : FormattableDisplayer<T>
     {
     }
 
-    public override void DisplayTo(in T value, TextBuilderBase textBuilder)
+    public override void DisplayTo(in T value, TextWriter textBuilder)
     {
         int charsWritten;
         while (!value.TryFormat(textBuilder.Available, out charsWritten, Format, Provider))

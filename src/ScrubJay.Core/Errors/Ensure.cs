@@ -1,8 +1,27 @@
+using ScrubJay.Errors.Arguments;
+using ScrubJay.Errors.Exceptions;
+
 namespace ScrubJay.Errors;
 
 [PublicAPI]
 public static partial class Ensure
 {
+    public static T Predicate<T>(
+        T argument,
+        Func<T, bool> predicate,
+        string? message = null,
+        [CallerArgumentExpression(nameof(argument))]
+        string? argumentName = null)
+        where T : allows ref struct
+    {
+        if (predicate(argument))
+            return argument;
+
+        var arg = Argument.Capture(argument, argumentName);
+        throw new ArgException(arg, message);
+    }
+
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int Index(int index, int available,
         string? additionalInfo = null,

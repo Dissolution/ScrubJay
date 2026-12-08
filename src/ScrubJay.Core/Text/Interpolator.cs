@@ -80,13 +80,13 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
 
     public Interpolator(int minCapacity)
     {
-        _chars = _rentedArray = ArrayNest<char>.Shared.Rent(minCapacity);
+        _chars = _rentedArray = Collections.Pooling.ArrayNest<char>.Shared.Rent(minCapacity);
         _position = 0;
     }
 
     public Interpolator(int literalLength, int formattedCount)
     {
-        _chars = _rentedArray = ArrayNest<char>.Shared.Rent(literalLength + (formattedCount * 16));
+        _chars = _rentedArray = Collections.Pooling.ArrayNest<char>.Shared.Rent(literalLength + (formattedCount * 16));
         _position = 0;
     }
 
@@ -116,12 +116,12 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
     internal void GrowTo(int minCapacity)
     {
         int newCapacity = int.Max(minCapacity, _chars.Length * 2);
-        char[] newArray = ArrayNest<char>.Shared.Rent(newCapacity);
+        char[] newArray = Collections.Pooling.ArrayNest<char>.Shared.Rent(newCapacity);
         _chars.Slice(0, _position).CopyTo(newArray);
 
         char[]? toReturn = _rentedArray;
         _chars = _rentedArray = newArray;
-        ArrayNest<char>.Shared.Return(toReturn);
+        Collections.Pooling.ArrayNest<char>.Shared.Return(toReturn);
     }
 
 #endregion
@@ -480,7 +480,7 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
     {
         char[]? toReturn = _rentedArray;
         this = default;
-        ArrayNest<char>.Shared.Return(toReturn);
+        Collections.Pooling.ArrayNest<char>.Shared.Return(toReturn);
     }
 
     [HandlesResourceDisposal]

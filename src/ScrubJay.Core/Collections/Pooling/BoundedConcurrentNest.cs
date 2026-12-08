@@ -9,7 +9,7 @@ public sealed class BoundedConcurrentNest<I> : Nest<I>
     private I? _fastInstance;
     private readonly ConcurrentQueue<I> _pooledInstances;
 
-    private readonly int _maximumCount;
+    private readonly int _maxCount;
     private int _count;
 
     private readonly Func<I> _createInstance;
@@ -17,15 +17,16 @@ public sealed class BoundedConcurrentNest<I> : Nest<I>
     private readonly Action<I>? _disposeInstance;
 
     public BoundedConcurrentNest(
-        int maxRetained,
+        int maxCount,
         Func<I> createInstance,
         Action<I>? cleanInstance = null,
         Action<I>? disposeInstance = null)
     {
         _fastInstance = default;
         _pooledInstances = [];
-        _maximumCount = int.Clamp(maxRetained, 0, 1_000_000_000);
+        _maxCount = maxCount;
         _count = 0;
+
         _createInstance = createInstance ?? Activator.CreateInstance<I>;
         _cleanInstance = cleanInstance;
         _disposeInstance = disposeInstance;
@@ -60,7 +61,7 @@ public sealed class BoundedConcurrentNest<I> : Nest<I>
         _cleanInstance?.Invoke(instance);
 
         // try to reserve a slot for this instance
-        if (Interlocked.Increment(ref _count) <= _maximumCount)
+        if (Interlocked.Increment(ref _count) <= _maxCount)
         {
             // we have a slot
 

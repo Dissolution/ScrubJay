@@ -40,7 +40,7 @@ public static partial class Anything
     public static bool CanBox<T>(T? instance = default, Constrain.AllowsRefStruct<T> _ = default)
         where T : allows ref struct
     {
-        return !AnythingGetTypeCache<T>.Invoke(in instance).IsByRefLike;
+        return !AnythingGetTypeCache<T>.GetType(in instance).IsByRefLike;
     }
 #endif
 
@@ -109,14 +109,16 @@ public static partial class Anything
 
     // re-interpret a `ref T` into a `ref object skipping all checks (not a box, we 'know' that T is a non-value type)
     [UsedImplicitly]
+    [return: NotNullIfNotNull(nameof(value))]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ref object? AsObject<T>(ref T value)
+    private static ref object? AsObject<T>(ref readonly T? value)
 #if NET9_0_OR_GREATER
         where T : allows ref struct // but never will be
 #endif
     {
-        return ref Unsafe.As<T, object?>(ref value);
+        return ref Unsafe.As<T?, object?>(ref Unsafe.AsRef<T?>(in value));
     }
+
 
 #if NET9_0_OR_GREATER
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -23,7 +23,7 @@ public ref struct Formatter
         }
         else
         {
-            _chars = _rentedCharArray = ArrayPoolNest<char>.Default.Rent(capacity);
+            _chars = _rentedCharArray = BufferedArrayNest<char>.Default.Rent(capacity);
         }
     }
     
@@ -42,9 +42,9 @@ public ref struct Formatter
             return false;
         }
 
-        var newArray = ArrayPoolNest<char>.Default.Rent(_chars.Length * 2);
+        var newArray = BufferedArrayNest<char>.Default.Rent(_chars.Length * 2);
         _chars.Slice(0, _position).CopyTo(newArray);
-        ArrayPoolNest<char>.Default.Return(_rentedCharArray);
+        BufferedArrayNest<char>.Default.Return(_rentedCharArray);
         _chars = _rentedCharArray = newArray;
         txt.CopyTo(_chars.Slice(_position));
         _position += txt.Length;

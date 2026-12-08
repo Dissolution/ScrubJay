@@ -1,14 +1,36 @@
+#pragma warning disable CA1816
+
+using System.Buffers;
 using ScrubJay.Collections.Pooling;
 
 namespace ScrubJay.Text.Building;
 
 [PublicAPI]
 [MustDisposeResource]
-public partial class TextBuilderBase
+public class TextWriter :
+    ITextWriter,
+    IBufferWriter<char>,
+    IList<char>,
+    IReadOnlyList<char>,
+    ICollection<char>,
+    IReadOnlyCollection<char>,
+    IEnumerable<char>,
+    IDisposable
 {
     internal char[] _chars;
     internal int _position;
 
+
+    int ICollection<char>.Count => Length;
+    bool ICollection<char>.IsReadOnly => false;
+    int IReadOnlyCollection<char>.Count => Length;
+    char IReadOnlyList<char>.this[int index] => this[index];
+
+    char IList<char>.this[int index]
+    {
+        get => this[index];
+        set => this[index] = value;
+    }
 
     public ref char this[int index]
     {
@@ -56,15 +78,15 @@ public partial class TextBuilderBase
         get => _chars.Slice(_position);
     }
 
-    protected TextBuilderBase()
+    protected TextWriter()
     {
         _chars = [];
         _position = 0;
     }
 
-    protected TextBuilderBase(int minCapacity)
+    protected TextWriter(int minCapacity)
     {
-        _chars = ArrayNest<char>.Shared.Rent(minCapacity);
+        _chars = Collections.Pooling.ArrayNest<char>.Shared.Rent(minCapacity);
         _position = 0;
     }
 
@@ -74,10 +96,10 @@ public partial class TextBuilderBase
     private void GrowCore(int newCapacity)
     {
         Debug.Assert(Capacity == 0 || newCapacity > Capacity);
-        char[] newArray = ArrayNest<char>.Shared.Rent(newCapacity);
+        char[] newArray = Collections.Pooling.ArrayNest<char>.Shared.Rent(newCapacity);
         _chars.Slice(0, _position).CopyTo(newArray);
 
-        ArrayNest<char>.Shared.Return(_chars);
+        Collections.Pooling.ArrayNest<char>.Shared.Return(_chars);
         _chars = newArray;
     }
 
@@ -151,6 +173,8 @@ public partial class TextBuilderBase
 
 #region ITextWriter
 
+    void ICollection<char>.Add(char item) => Write(item);
+
     [OverloadResolutionPriority(40)]
     public virtual void Write(char ch)
     {
@@ -197,7 +221,9 @@ public partial class TextBuilderBase
     [OverloadResolutionPriority(15)]
     public void Write(
         [HandlesResourceDisposal] [InterpolatedStringHandlerArgument("")]
+#pragma warning disable IDE0060
         InterpolatedTextWriter interpolatedText)
+#pragma warning restore IDE0060
     {
         // It already wrote to us and does not need to be disposed
         return;
@@ -244,7 +270,36 @@ public partial class TextBuilderBase
         Write(str);
     }
 
+    public virtual void WriteNewLine()
+    {
+        Write(Environment.NewLine);
+    }
+
 #endregion
+
+#region IBufferWriter<char>
+
+    Memory<char> IBufferWriter<char>.GetMemory(int sizeHint)
+    {
+        sizeHint = int.Max(sizeHint, 64);
+        if (sizeHint + _position > _chars.Length)
+        {
+            GrowBy(sizeHint);
+        }
+
+        return new(_chars, _position, _chars.Length - _position);
+    }
+
+    Span<char> IBufferWriter<char>.GetSpan(int sizeHint)
+    {
+        sizeHint = int.Max(sizeHint, 64);
+        if (sizeHint + _position > _chars.Length)
+        {
+            GrowBy(sizeHint);
+        }
+
+        return _chars.Slice(_position, sizeHint);
+    }
 
     public void Advance(int count)
     {
@@ -263,9 +318,9 @@ public partial class TextBuilderBase
         return true;
     }
 
-    public Span<char> Allocate(int minCapacity)
+    public Span<char> AllocateSpan(int minCapacity)
     {
-        minCapacity = int.Max(minCapacity, ArrayPoolNest<char>.Default.MinArrayLength);
+        minCapacity = int.Max(minCapacity, ArrayNest<char>.Shared.MinArrayLength);
         if (minCapacity + _position > _chars.Length)
         {
             GrowBy(minCapacity);
@@ -275,7 +330,19 @@ public partial class TextBuilderBase
         return _chars.Slice(_position);
     }
 
-    public Span<char> AllocateExactly(int capacity)
+    public Memory<char> AllocateMemory(int minCapacity)
+    {
+        minCapacity = int.Max(minCapacity, ArrayNest<char>.Shared.MinArrayLength);
+        if (minCapacity + _position > _chars.Length)
+        {
+            GrowBy(minCapacity);
+        }
+
+        Debug.Assert(Capacity >= minCapacity);
+        return new Memory<char>(_chars, _position, _chars.Length - _position);
+    }
+
+    public Span<char> GetWriteBuffer(int capacity)
     {
         if (capacity <= 0)
             return [];
@@ -286,7 +353,50 @@ public partial class TextBuilderBase
         return _chars.Slice(_position, capacity);
     }
 
+#endregion
 
+    #region misc interfaces
+    
+    bool ICollection<char>.Contains(char item)
+    {
+        return Written.Contains(item);
+    }
+
+    bool ICollection<char>.Remove(char item) => throw Ex.NotImplemented();
+
+    int IList<char>.IndexOf(char item)
+    {
+        return Written.FindIndexOf(item).SomeOr(-1);
+    }
+
+    void IList<char>.Insert(int index, char item)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    void IList<char>.RemoveAt(int index)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    void ICollection<char>.Clear()
+    {
+        _position = 0;
+    }
+
+    void ICollection<char>.CopyTo(char[] array, int arrayIndex)
+    {
+        //Validate.CanCopyTo(array, arrayIndex, _text.Count).ThrowIfError();
+        //_ = _text.TryCopyTo(array.AsSpan(arrayIndex));
+        throw Ex.NotImplemented();
+    }
+
+    IEnumerator IEnumerable.GetEnumerator() => throw Ex.NotImplemented();
+
+    IEnumerator<char> IEnumerable<char>.GetEnumerator() =>throw Ex.NotImplemented();
+    #endregion
+    
+    
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Span<char> AsSpan() => _chars.Slice(0, _position);
 
@@ -308,7 +418,7 @@ public partial class TextBuilderBase
     {
         _position = 0;
         char[] toReturn = Interlocked.Exchange(ref _chars, []);
-        ArrayNest<char>.Shared.Return(toReturn);
+        Collections.Pooling.ArrayNest<char>.Shared.Return(toReturn);
     }
 
     [HandlesResourceDisposal]

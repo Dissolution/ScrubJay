@@ -1,3 +1,6 @@
+// ReSharper disable StaticMemberInGenericType
+// ReSharper disable MethodOverloadWithOptionalParameter
+
 using System.Reflection;
 using System.Reflection.Emit;
 
@@ -5,8 +8,7 @@ namespace ScrubJay.Generics;
 
 public static partial class Anything
 {
-    [OverloadResolutionPriority(100)]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [OverloadResolutionPriority(10)]
     public static int GetHashCode<T>(T? value)
     {
         if (value is null)
@@ -15,86 +17,65 @@ public static partial class Anything
     }
 
 #if NET9_0_OR_GREATER
-
-    [OverloadResolutionPriority(90)]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int GetHashCode<T>(in T? value)
+    [OverloadResolutionPriority(5)]
+    public static int GetHashCode<T>(T? value, Constrain.AllowsRefStruct<T> _ = default)
         where T : allows ref struct
     {
-        return AnythingGetHashCodeCache<T>.Invoke(in value);
-    }
+        if (value is null)
+            return 0;
 
-    internal delegate int AnythingGetHashCode<T>(in T? value)
-        where T : allows ref struct;
+        if (!typeof(T).IsValueType)
+            return AsObject(in value).GetHashCode();
+
+        var getHashCode = AnythingGetHashCodeCache<T>.GetHashCode;
+        if (getHashCode is not null)
+            return getHashCode(in value);
+
+        throw new InvalidOperationException($"Cannot get a HashCode for a {typeof(T).Alias}.");
+    }
+#endif
+
 
     internal static class AnythingGetHashCodeCache<T>
+#if NET9_0_OR_GREATER
         where T : allows ref struct
+#endif
     {
-        public static readonly AnythingGetHashCode<T> Invoke = CreateDelegate();
+        internal delegate int AnythingGetHashCode(in T value);
 
-        private static AnythingGetHashCode<T> CreateDelegate()
+        new public static readonly AnythingGetHashCode? GetHashCode = CreateDelegate();
+
+        private static AnythingGetHashCode? CreateDelegate()
         {
             var type = typeof(T);
 
-            MethodInfo getHashCodeMethod;
+            MethodInfo? method;
 
-            // ref structs can't normally be used with hashtables
             if (type.IsByRefLike)
             {
                 // if they override GetHashCode, we'll use it
                 // BEWARE: Span<T> and ReadOnlySpan<T> both throw an exception if GetHashCode is called!
-                var method = Reflect.FindInstanceMethod(type, nameof(object.GetHashCode), typeof(int), []);
-                if (method is null)
-                {
-                    // otherwise, we will hack and use the Address
-                    return static (in instance) =>
-                    {
-                        unsafe
-                        {
-#if !NET10_0_OR_GREATER
-                            ulong addr = (nuint)Unsafe.AsPointer<T>(ref Unsafe.AsRef<T>(in instance!));
-#else
-                            ulong addr = (nuint)Unsafe.AsPointer<T>(in instance!);
-#endif
-                            return (int)((addr >> 32) ^ addr);
-                        }
-                    };
-                }
+                method = Reflect.FindInstanceMethod(type, nameof(object.GetHashCode),
+                    typeof(int), []);
 
-                getHashCodeMethod = method;
+                if (method is null)
+                    return null;
             }
             else
             {
-                getHashCodeMethod = Reflect.Object_GetHashCode;
+                // safely use object.GetHashCode
+                method = Reflect.Object_GetHashCode;
             }
 
-            var dynamicMethod = Reflect.CreateDynamicMethod<AnythingGetHashCode<T>>($"Anything_GetHashCode_{type.Alias}");
+            var dynamicMethod = Reflect.CreateDynamicMethod<AnythingGetHashCode>($"{type.Alias}_GetHashCode");
             var generator = dynamicMethod.GetILGenerator();
 
-            // Do we have to emit a null check?
-            if (!type.IsValueType)
-            {
-                Label lblNotNull = generator.DefineLabel();
-                generator.Emit(OpCodes.Ldarg_0);
-                generator.Emit(OpCodes.Ldind_Ref);
-                generator.Emit(OpCodes.Brtrue, lblNotNull);
-
-                // instance is null, return 0
-                generator.Emit(OpCodes.Ldc_I4_0);
-                generator.Emit(OpCodes.Ret);
-
-                // instance is not null, continue
-                generator.MarkLabel(lblNotNull);
-            }
-
-            // call `instance.GetHashCode() -> int`
             generator.Emit(OpCodes.Ldarg_0);
             generator.Emit(OpCodes.Constrained, type);
-            generator.Emit(OpCodes.Callvirt, getHashCodeMethod);
+            generator.Emit(OpCodes.Callvirt, method);
             generator.Emit(OpCodes.Ret);
 
-            return dynamicMethod.CreateDelegate<AnythingGetHashCode<T>>();
+            return dynamicMethod.CreateDelegate<AnythingGetHashCode>();
         }
     }
-#endif
 }

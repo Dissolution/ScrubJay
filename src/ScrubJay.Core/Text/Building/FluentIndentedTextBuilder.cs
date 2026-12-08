@@ -1,5 +1,6 @@
 using System.CodeDom.Compiler;
 using ScrubJay.Comparison;
+using ScrubJay.Text.Splitting;
 
 namespace ScrubJay.Text.Building;
 
@@ -52,10 +53,18 @@ public abstract class FluentIndentedTextBuilder<B> : FluentTextBuilder<B>
         if (_pendingIndent)
         {
             int spaces = _currentIndent * 4;
-            AllocateExactly(spaces).Fill(' ');
+            GetWriteBuffer(spaces).Fill(' ');
             _position += spaces;
             _pendingIndent = false;
         }
+    }
+
+    public override void WriteNewLine()
+    {
+        ResolveIndents();
+        base.Write(_currentNewLineString);
+        if (_currentIndent > 0)
+            _pendingIndent = true;
     }
 
     public override void Write(char ch)
@@ -63,50 +72,70 @@ public abstract class FluentIndentedTextBuilder<B> : FluentTextBuilder<B>
         ResolveIndents();
         if (_indentAwareWrites && Relate.Equate(_currentNewLineString, ch))
         {
-            return NewLine();
+            WriteNewLine();
         }
-        
-        base.Write(ch);
+        else
+        {
+            base.Write(ch);
+        }
     }
 
     public override void Write(string? str)
     {
         ResolveIndents();
-        base.Write(str);
+        if (str is not null)
+        {
+            if (_indentAwareWrites && str.Length >= _currentNewLineString.Length)
+            {
+                var parts = str.SplitLines();
+                if (!parts.MoveNext())
+                    return;
+                ResolveIndents();
+                base.Write(parts.CurrentText);
+                while (parts.MoveNext())
+                {
+                    WriteNewLine();
+                    ResolveIndents();
+                    base.Write(parts.CurrentText);
+                }
+            }
+            else
+            {
+                base.Write(str);
+            }
+        }
     }
 
     public override void Write(text txt)
     {
         ResolveIndents();
-        base.Write(txt);
+        if (_indentAwareWrites && txt.Length >= _currentNewLineString.Length)
+        {
+            var parts = txt.SplitLines();
+            if (!parts.MoveNext())
+                return;
+            ResolveIndents();
+            base.Write(parts.CurrentText);
+            while (parts.MoveNext())
+            {
+                WriteNewLine();
+                ResolveIndents();
+                base.Write(parts.CurrentText);
+            }
+        }
+        else
+        {
+            base.Write(txt);
+        }
     }
 
-    public override void Write<T>(T? value) where T : default
-    {
-        ResolveIndents();
-        base.Write(value);
-    }
-
-    public override void Write<T>(T? value, Constrain.AllowsRefStruct<T> _ = default) where T : default
-    {
-        ResolveIndents();
-        base.Write(value, _);
-    }
-
+    
     public override void WriteFormatted<T>(T? value, string? format, IFormatProvider? provider) where T : default
     {
         ResolveIndents();
         base.WriteFormatted(value, format, provider);
     }
 
-    public override B NewLine()
-    {
-        ResolveIndents();
-        base.Write(_currentNewLineString);
-        if (_currentIndent > 0)
-            _pendingIndent = true;
-        return Self;
-    }
 
     public virtual B Indent()
     {
@@ -133,7 +162,7 @@ public abstract class FluentIndentedTextBuilder<B> : FluentTextBuilder<B>
             indentedBuild(Self);
             return Dedent();
         }
-        
+
         return Self;
     }
 }

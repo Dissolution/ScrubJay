@@ -1,4 +1,5 @@
 using ScrubJay.Text.Building;
+using TextWriter = ScrubJay.Text.Building.TextWriter;
 
 namespace ScrubJay.Text.Displaying.Displayable.Displayable;
 
@@ -23,7 +24,7 @@ public class FormattableDisplayer<T> : Displayer<T>
         Provider = provider;
     }
 
-    public override void DisplayTo(in T value, TextBuilderBase textBuilder)
+    public override void DisplayTo(in T value, TextWriter textBuilder)
     {
         string? str = value.ToString(Format, Provider);
         textBuilder.Write(str);

@@ -3,7 +3,7 @@ using ScrubJay.Enums;
 namespace ScrubJay.Text.Building;
 
 [PublicAPI]
-public abstract class FluentTextBuilder<B> : TextBuilderBase
+public abstract class FluentTextBuilder<B> : TextWriter
     where B : FluentTextBuilder<B>, new()
 {
     public static B New
@@ -42,7 +42,7 @@ public abstract class FluentTextBuilder<B> : TextBuilderBase
     /// <returns></returns>
     public virtual B NewLine()
     {
-        Write(Environment.NewLine);
+        WriteNewLine();
         return Self;
     }
 
@@ -50,8 +50,9 @@ public abstract class FluentTextBuilder<B> : TextBuilderBase
     {
         for (var i = 0; i < count; i++)
         {
-            Write(Environment.NewLine);
+            WriteNewLine();
         }
+
         return Self;
     }
 
@@ -1052,6 +1053,57 @@ public abstract class FluentTextBuilder<B> : TextBuilderBase
         {
             _ = build(Self);
         }
+        return Self;
+    }
+
+    public B If(bool condition, Action<B>? trueBuild, Action<B>? falseBuild = null)
+    {
+        if (condition)
+        {
+            trueBuild?.Invoke(Self);
+        }
+        else
+        {
+            falseBuild?.Invoke(Self);
+        }
+        return Self;
+    }
+
+    public B If(Func<bool>? predicate, Action<B>? trueBuild, Action<B>? falseBuild = null)
+    {
+        if (predicate is not null)
+        {
+            if (predicate())
+            {
+                trueBuild?.Invoke(Self);
+            }
+            else
+            {
+                falseBuild?.Invoke(Self);
+            }
+        }
+
+        return Self;
+    }
+
+
+    public B If<S>(S state, Func<S, bool>? predicate, Action<B, S>? trueBuild, Action<B, S>? falseBuild = null)
+#if NET9_0_OR_GREATER
+        where S : allows ref struct
+#endif
+    {
+        if (predicate is not null)
+        {
+            if (predicate(state))
+            {
+                trueBuild?.Invoke(Self, state);
+            }
+            else
+            {
+                falseBuild?.Invoke(Self, state);
+            }
+        }
+
         return Self;
     }
 }
