@@ -1,20 +1,25 @@
 using System.Buffers;
 using System.ComponentModel;
+using System.Data.Common;
 using ScrubJay.Collections.Pooling;
 
 namespace ScrubJay.Text;
 
 [PublicAPI]
-[MustDisposeResource(true)]
 [InterpolatedStringHandler]
 [StructLayout(LayoutKind.Auto)]
-public ref struct Interpolator :
-    IBufferWriter<char>,
-    IDisposable
+public ref struct Interpolator : IBufferWriter<char>, IDisposable
 {
-    public static implicit operator Interpolator(Span<char> initialBuffer) => new(initialBuffer);
-    public static implicit operator string(Interpolator interpolator) => interpolator.ToString();
+    public static implicit operator string([HandlesResourceDisposal] Interpolator interpolator) => interpolator.ToStringAndDispose();
 
+    [MustDisposeResource(false)]
+    public static implicit operator Interpolator(Span<char> buffer) => new(buffer);
+    
+    public static string Interpolate([HandlesResourceDisposal] Interpolator interpolator)
+    {
+        return interpolator.ToStringAndDispose();
+    }
+    
     private char[]? _rentedArray;
     private Span<char> _chars;
     private int _position;
@@ -44,7 +49,7 @@ public ref struct Interpolator :
             return ref _chars[Ensure.Index(index, _position)];
         }
     }
-    
+
     public ref char this[Index index]
     {
         get
@@ -240,8 +245,8 @@ public ref struct Interpolator :
 
     [OverloadResolutionPriority(95)]
     public void Write(
-        [HandlesResourceDisposal]
-        [InterpolatedStringHandlerArgument("")] Interpolator interpolatedText)
+        [HandlesResourceDisposal] [InterpolatedStringHandlerArgument("")]
+        Interpolator interpolatedText)
     {
         // the writing has already happened, we need to take back our variables
         _rentedArray = interpolatedText._rentedArray;
@@ -396,7 +401,16 @@ public ref struct Interpolator :
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void AppendFormatted<T>(T value, string? format)
         => Format<T>(value, format);
-
+    
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void AppendFormatted<T>((T value, string? format) tuple)
+        => Format<T>(tuple.value, tuple.format);
+    
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void AppendFormatted<T>((T value, string? format, IFormatProvider? provider) tuple)
+        => Format<T>(tuple.value, tuple.format, tuple.provider);
+    
+    
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void AppendFormatted([InterpolatedStringHandlerArgument("")] Interpolator interpolatedText)
     {

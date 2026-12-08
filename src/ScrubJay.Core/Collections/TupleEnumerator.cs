@@ -1,85 +1,54 @@
 ﻿namespace ScrubJay.Collections;
 
 [PublicAPI]
-[MustDisposeResource(false)]
-[StructLayout(LayoutKind.Auto)]
-public struct TupleEnumerator<T> : IEnumerator<object?>, IEnumerator, IDisposable
+public readonly struct TupleEnumerable<T> : IEnumerable<object?>, IEnumerable
     where T : ITuple
 {
     private readonly T _tuple;
-    private readonly int _count;
-    private int _position;
 
-    public readonly object? Current => _tuple[_position];
-
-    public TupleEnumerator(T tuple)
+    public TupleEnumerable(T tuple)
     {
-        ArgumentNullException.ThrowIfNull(tuple);
         _tuple = tuple;
-        _count = tuple.Length;
-        _position = -1;
     }
 
-    readonly void IDisposable.Dispose()
-    {
-        // do nothing
-    }
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    IEnumerator<object?> IEnumerable<object?>.GetEnumerator() => GetEnumerator();
 
-    public bool MoveNext()
-    {
-        _position++;
-        if (_position < _count)
-        {
-            return true;
-        }
-
-        return false;
-    }
-
-    public void Reset()
-    {
-        _position = -1;
-    }
+    public TupleEnumerator<T> GetEnumerator() => new TupleEnumerator<T>(_tuple);
 }
 
 [PublicAPI]
 [MustDisposeResource(false)]
-[StructLayout(LayoutKind.Auto)]
-public struct TupleEnumerator<T, V> : IEnumerator<V>, IEnumerator, IDisposable
+public struct TupleEnumerator<T> : IEnumerator<object?>, IEnumerator, IDisposable
     where T : ITuple
 {
     private readonly T _tuple;
-    private readonly int _count;
-    private int _position;
+    private int _index;
 
-    readonly object? IEnumerator.Current => _tuple[_position];
-    public readonly V Current => (V)_tuple[_position]!;
+    public readonly object? Current
+    {
+        get
+        {
+            if (_index < 0)
+                throw Ex.Enumeration.NotStarted();
+            if (_index >= _tuple.Length)
+                throw Ex.Enumeration.Finished();
+            return _tuple[_index];
+        }
+    }
 
     public TupleEnumerator(T tuple)
     {
-        ArgumentNullException.ThrowIfNull(tuple);
-        var tupleType = tuple.GetType();
-        var itemTypes = tupleType.GetGenericArguments();
-        if (itemTypes.Length == 0)
-            throw new ArgumentOutOfRangeException(nameof(tuple));
-        if (itemTypes.Any(type => type != typeof(V)))
-            throw new ArgumentOutOfRangeException(nameof(tuple));
-
         _tuple = tuple;
-        _count = tuple.Length;
-        _position = -1;
-    }
-
-    readonly void IDisposable.Dispose()
-    {
-        // do nothing
+        _index = -1;
     }
 
     public bool MoveNext()
     {
-        _position++;
-        if (_position < _count)
+        int nextIndex = _index + 1;
+        if ((uint)nextIndex < (uint)_tuple.Length)
         {
+            _index = nextIndex;
             return true;
         }
 
@@ -88,6 +57,11 @@ public struct TupleEnumerator<T, V> : IEnumerator<V>, IEnumerator, IDisposable
 
     public void Reset()
     {
-        _position = -1;
+        _index = -1;
+    }
+
+    readonly void IDisposable.Dispose()
+    {
+        // do nothing
     }
 }

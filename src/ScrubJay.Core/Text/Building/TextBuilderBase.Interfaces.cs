@@ -5,6 +5,7 @@ using System.Buffers;
 namespace ScrubJay.Text.Building;
 
 public partial class TextBuilderBase :
+    ITextWriter,
     IBufferWriter<char>,
     IList<char>,
     IReadOnlyList<char>,
@@ -26,7 +27,8 @@ public partial class TextBuilderBase :
         get => this[index];
         set => this[index] = value;
     }
-
+    
+    
 #region IBufferWriter<char>
 
 

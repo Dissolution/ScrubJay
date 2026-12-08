@@ -5,11 +5,6 @@ namespace ScrubJay.Generics;
 
 public static partial class Anything
 {
-
-
-
-
-
     [OverloadResolutionPriority(100)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string? ToString<T>(T? value)
@@ -39,7 +34,7 @@ public static partial class Anything
 
         return AnythingToStringCache<T>.Invoke(in value);
     }
-    
+
     [OverloadResolutionPriority(90)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string? ToString<T>(in T? value)

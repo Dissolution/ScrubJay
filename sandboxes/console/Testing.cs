@@ -1,3 +1,5 @@
+namespace ScrubJay.Sandboxes.ConsoleApp;
+
 internal static class Testing
 {
     public static Exception GetEx(int i)

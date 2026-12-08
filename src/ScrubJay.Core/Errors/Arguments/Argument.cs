@@ -60,14 +60,7 @@ public sealed partial class Argument :
 
     public string ToString(string? format, IFormatProvider? provider = null)
     {
-        using Interpolator builder = new();
-        builder.Write('"');
-        builder.Write(Name);
-        builder.Write("\": ");
-        builder.Write(Type.Alias);
-        builder.Write(" = ");
-        builder.Format(Value, format, provider);
-        return builder.ToString();
+        return Interpolator.Interpolate($"\"{Name}\": {Type.Alias} = {(Value, format, provider)}");
     }
 
     public override string ToString()

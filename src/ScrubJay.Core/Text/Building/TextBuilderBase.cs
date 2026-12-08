@@ -149,9 +149,9 @@ public partial class TextBuilderBase
 
 #endregion
 
-#region Write
+#region ITextWriter
 
-    [OverloadResolutionPriority(100)]
+    [OverloadResolutionPriority(40)]
     public virtual void Write(char ch)
     {
         if (_position < _chars.Length)
@@ -165,7 +165,7 @@ public partial class TextBuilderBase
         }
     }
 
-    [OverloadResolutionPriority(90)]
+    [OverloadResolutionPriority(30)]
     public virtual void Write(string? str)
     {
         if (str is not null)
@@ -181,7 +181,7 @@ public partial class TextBuilderBase
         }
     }
 
-    [OverloadResolutionPriority(80)]
+    [OverloadResolutionPriority(20)]
     public virtual void Write(text txt)
     {
         if (txt.TryCopyTo(_chars.Slice(_position)))
@@ -194,61 +194,20 @@ public partial class TextBuilderBase
         }
     }
 
-    [OverloadResolutionPriority(70)]
-    public virtual void Write<T>(T? value)
+    [OverloadResolutionPriority(15)]
+    public void Write(
+        [HandlesResourceDisposal] [InterpolatedStringHandlerArgument("")]
+        InterpolatedTextWriter interpolatedText)
     {
-        if (value is null)
-        {
-            return;
-        }
-
-        string? str;
-        if (value is IFormattable)
-        {
-            // If the value can format itself directly into our buffer, do so.
-            if (value is ISpanFormattable)
-            {
-                int charsWritten;
-                // constrained call avoiding boxing for value types
-                while (!((ISpanFormattable)value).TryFormat(_chars.Slice(_position), out charsWritten, default, default))
-                {
-                    GrowBy(1);
-                }
-
-                _position += charsWritten;
-                return;
-            }
-
-            // constrained call avoiding boxing for value types
-            str = ((IFormattable)value).ToString(default, default);
-        }
-        else
-        {
-            str = value.ToString();
-        }
-
-        Write(str);
+        // It already wrote to us and does not need to be disposed
+        return;
     }
 
-#if NET9_0_OR_GREATER
-    [OverloadResolutionPriority(60)]
-    // ReSharper disable once MethodOverloadWithOptionalParameter
-    public virtual void Write<T>(T? value, Constrain.AllowsRefStruct<T> _ = default)
+    [OverloadResolutionPriority(10)]
+    public virtual void Write<T>(T? value)
         where T : allows ref struct
-        => Write(Anything.ToString(value));
-#endif
+        => Write(Anything.ToString<T>(value).AsSpan());
 
-    //    [OverloadResolutionPriority(95)]
-    //    public void Write(
-    //        [HandlesResourceDisposal]
-    //        [InterpolatedStringHandlerArgument("")] Interpolator interpolatedText)
-    //    {
-    //        // the writing has already happened, we need to take back our variables
-    //        _rentedArray = interpolatedText._rentedArray;
-    //        _chars = interpolatedText._chars;
-    //        _position = interpolatedText._position;
-    //        // do not actually dispose interpolatedText
-    //    }
 
     public virtual void WriteFormatted<T>(T? value, string? format, IFormatProvider? provider)
     {
@@ -314,6 +273,17 @@ public partial class TextBuilderBase
 
         Debug.Assert(Capacity >= minCapacity);
         return _chars.Slice(_position);
+    }
+
+    public Span<char> AllocateExactly(int capacity)
+    {
+        if (capacity <= 0)
+            return [];
+        int minCapacity = _position + capacity;
+        if (minCapacity > _chars.Length)
+            GrowTo(minCapacity);
+        Debug.Assert(Capacity >= capacity);
+        return _chars.Slice(_position, capacity);
     }
 
 

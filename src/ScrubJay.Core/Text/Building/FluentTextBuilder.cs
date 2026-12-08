@@ -111,20 +111,23 @@ public abstract class FluentTextBuilder<B> : TextBuilderBase
 #region Format
 
     [OverloadResolutionPriority(100)]
-    public virtual B Format<SF>(SF? value, text format, IFormatProvider? provider = default, Constrain.AllowsRefStruct.HasISpanFormattable<SF> _ = default)
+    public virtual B Format<SF>(SF? spanFormattable,
+        text format = default,
+        IFormatProvider? provider = default,
+        Constrain.AllowsRefStruct.HasISpanFormattable<SF> _ = default)
         where SF : ISpanFormattable
 #if NET9_0_OR_GREATER
         , allows ref struct
 #endif
     {
-        if (value is null)
+        if (spanFormattable is null)
         {
             return Self;
         }
 
         int charsWritten;
 
-        while (!value.TryFormat(_chars.Slice(_position), out charsWritten, format, provider))
+        while (!spanFormattable.TryFormat(_chars.Slice(_position), out charsWritten, format, provider))
         {
             GrowBy(1);
         }
@@ -134,24 +137,29 @@ public abstract class FluentTextBuilder<B> : TextBuilderBase
     }
 
     [OverloadResolutionPriority(90)]
-    public virtual B Format<F>(F? value, string? format, IFormatProvider? provider = default, Constrain.AllowsRefStruct.HasIFormattable<F> _ = default)
+    public virtual B Format<F>(F? formattable,
+        string? format = default,
+        IFormatProvider? provider = default,
+        Constrain.AllowsRefStruct.HasIFormattable<F> _ = default)
         where F : IFormattable
 #if NET9_0_OR_GREATER
         , allows ref struct
 #endif
     {
-        if (value is null)
+        if (formattable is null)
         {
             return Self;
         }
 
-        string? str = value.ToString(format, provider);
+        string str = formattable.ToString(format, provider);
         Write(str);
         return Self;
     }
 
     [OverloadResolutionPriority(50)]
-    public virtual B Format<T>(T? value, string? format, IFormatProvider? provider = default)
+    public virtual B Format<T>(T? value,
+        string? format = default,
+        IFormatProvider? provider = default)
     {
         if (value is null)
         {
@@ -189,8 +197,11 @@ public abstract class FluentTextBuilder<B> : TextBuilderBase
 
 #if NET9_0_OR_GREATER
     [OverloadResolutionPriority(30)]
-    // ReSharper disable once MethodOverloadWithOptionalParameter
-    public B Format<T>(T? value, string? format, IFormatProvider? provider = default, Constrain.AllowsRefStruct<T> _ = default)
+    public B Format<T>(T? value,
+        string? format = default,
+        IFormatProvider? provider = default,
+        // ReSharper disable once MethodOverloadWithOptionalParameter
+        Constrain.AllowsRefStruct<T> _ = default)
         where T : allows ref struct
     {
         string? str = Anything.Format<T>(value, format, provider);

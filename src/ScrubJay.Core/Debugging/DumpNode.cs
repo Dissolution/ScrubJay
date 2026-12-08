@@ -1,13 +1,12 @@
 using ScrubJay.Collections;
+using ScrubJay.Errors.Arguments;
 
 namespace ScrubJay.Debugging;
 
+[PublicAPI]
 public sealed record class DumpNode
 {
-    public DumpNode? Parent { get; init; }
-    public View<DumpNode> Children { get; init; }
-
-    public string? Name { get; init; }
-    public Type? Type { get; init; }
-    public string? Display { get; init; }
+    public DumpNode? Parent { get; internal set; }
+    public View<DumpNode> Children { get; internal set; }
+    public Argument Argument { get; internal set; }
 }
