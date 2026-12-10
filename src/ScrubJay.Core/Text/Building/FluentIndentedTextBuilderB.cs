@@ -1,4 +1,3 @@
-using System.CodeDom.Compiler;
 using ScrubJay.Comparison;
 using ScrubJay.Text.Splitting;
 
@@ -111,16 +110,23 @@ public abstract class FluentIndentedTextBuilder<B> : FluentTextBuilder<B>
         ResolveIndents();
         if (_indentAwareWrites && txt.Length >= _currentNewLineString.Length)
         {
-            var parts = txt.SplitLines();
-            if (!parts.MoveNext())
-                return;
-            ResolveIndents();
-            base.Write(parts.CurrentText);
-            while (parts.MoveNext())
+            if (_currentNewLineString == "\n" || _currentNewLineString == "\r\n")
             {
-                WriteNewLine();
+                var parts = txt.SplitLines();
+                if (!parts.MoveNext())
+                    return;
                 ResolveIndents();
                 base.Write(parts.CurrentText);
+                while (parts.MoveNext())
+                {
+                    WriteNewLine();
+                    ResolveIndents();
+                    base.Write(parts.CurrentText);
+                }
+            }
+            else
+            {
+                throw Ex.NotImplemented();
             }
         }
         else

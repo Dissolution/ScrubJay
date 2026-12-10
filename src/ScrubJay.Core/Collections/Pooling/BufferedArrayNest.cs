@@ -1,5 +1,3 @@
-using System.Buffers;
-
 namespace ScrubJay.Collections.Pooling;
 
 [PublicAPI]

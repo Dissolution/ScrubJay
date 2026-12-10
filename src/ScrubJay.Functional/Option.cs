@@ -34,6 +34,13 @@ public static partial class Option
         return value;
     }
 
+    public static Option<T> Is<T>(object? obj)
+    {
+        if (obj is T value)
+            return value;
+        return default;
+    }
+    
     public delegate bool TryInvoke<R>(out R result);
 
     public delegate bool TryInvoke<A1, R>(A1 arg1, out R result);

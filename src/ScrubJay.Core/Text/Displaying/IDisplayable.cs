@@ -1,4 +1,3 @@
-using ScrubJay.Text.Building;
 using TextWriter = ScrubJay.Text.Building.TextWriter;
 
 namespace ScrubJay.Text.Displaying;

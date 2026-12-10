@@ -1,3 +1,5 @@
+using ScrubJay.Delegates;
+
 namespace ScrubJay.Extensions;
 
 [PublicAPI]
@@ -24,6 +26,36 @@ public static class ArrayExtensions
 
     extension<T>(T[]? array)
     {
+        public void Fill(T item)
+        {
+            if (array is not null)
+            {
+                Array.Fill(array, item);
+            }
+        }
+
+        public void ForEach(Action<T>? perItem)
+        {
+            if (array is null || perItem is null)
+                return;
+
+            for (var i = 0; i < array.Length; i++)
+            {
+                perItem(array[i]);
+            }
+        }
+
+        public void RefEach(RefAction<T>? refItem)
+        {
+            if (array is null || refItem is null)
+                return;
+
+            for (var i = 0; i < array.Length; i++)
+            {
+                refItem(ref array[i]);
+            }
+        }
+
         public Span<T> Slice(int start) => array.AsSpan(start);
         public Span<T> Slice(int start, int length) => array.AsSpan(start, length);
 
@@ -136,7 +168,7 @@ public static class ArrayExtensions
                 return null;
             return new(characters, start, length);
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         [return: NotNullIfNotNull(nameof(characters))]
         public string? AsString(Index start, int length)

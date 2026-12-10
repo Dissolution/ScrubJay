@@ -2,7 +2,6 @@
 
 using ScrubJay.Errors.Arguments;
 using ScrubJay.Errors.Utilities;
-using ScrubJay.Text;
 
 namespace ScrubJay.Errors.Exceptions;
 

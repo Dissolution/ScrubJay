@@ -5,6 +5,55 @@ public static class TypeExtensions
 {
     extension(Type? type)
     {
+        public bool IsStatic
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get => type is { IsAbstract: true, IsSealed: true };
+        }
+
+        public bool IsTuple
+        {
+            get
+            {
+#if !NETSTANDARD2_0
+                return typeof(ITuple).IsAssignableFrom(type);
+#else
+                if (type is null || !type.IsGenericType)
+                    return false;
+
+                var gtd = type.GetGenericTypeDefinition();
+                return
+                    gtd == typeof(ValueTuple<>) ||
+                    gtd == typeof(ValueTuple<,>) ||
+                    gtd == typeof(ValueTuple<,,>) ||
+                    gtd == typeof(ValueTuple<,,,>) ||
+                    gtd == typeof(ValueTuple<,,,,>) ||
+                    gtd == typeof(ValueTuple<,,,,,>) ||
+                    gtd == typeof(ValueTuple<,,,,,,>) ||
+                    gtd == typeof(ValueTuple<,,,,,,,>) ||
+                    gtd == typeof(Tuple<>) ||
+                    gtd == typeof(Tuple<,>) ||
+                    gtd == typeof(Tuple<,,>) ||
+                    gtd == typeof(Tuple<,,,>) ||
+                    gtd == typeof(Tuple<,,,,>) ||
+                    gtd == typeof(Tuple<,,,,,>) ||
+                    gtd == typeof(Tuple<,,,,,,>) ||
+                    gtd == typeof(Tuple<,,,,,,,>);
+#endif
+            }
+        }
+        
+        /// <summary>
+        /// Can instances of this <see cref="Type"/> be <see langword="null"/>?
+        /// </summary>
+        /// <remarks>
+        /// A <see langword="null"/> <see cref="Type"/> will return <see langword="true"/>.
+        /// </remarks>
+        public bool CanBeNull
+            => type is null || !type.IsValueType || Nullable.GetUnderlyingType(type) != null;
+        
+        
+        
         [return: NotNullIfNotNull(nameof(type))]
         public Type? MakeGeneric(params Type[]? genericTypes)
         {

@@ -1,9 +1,26 @@
 using System.Buffers;
 using System.ComponentModel;
-using System.Data.Common;
 using ScrubJay.Collections.Pooling;
 
 namespace ScrubJay.Text;
+
+[PublicAPI]
+public delegate void Interpolate(ref Interpolator text);
+
+[PublicAPI]
+public delegate void Interpolate<in T1>(ref Interpolator text, T1 arg1)
+#if NET9_0_OR_GREATER
+    where T1 : allows ref struct
+#endif
+;
+
+[PublicAPI]
+public delegate void Interpolate<in T1, in T2>(ref Interpolator text, T1 arg1, T2 arg2)
+#if NET9_0_OR_GREATER
+    where T1 : allows ref struct
+    where T2 : allows ref struct
+#endif
+;
 
 [PublicAPI]
 [InterpolatedStringHandler]
@@ -14,12 +31,12 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
 
     [MustDisposeResource(false)]
     public static implicit operator Interpolator(Span<char> buffer) => new(buffer);
-    
+
     public static string Interpolate([HandlesResourceDisposal] Interpolator interpolator)
     {
         return interpolator.ToStringAndDispose();
     }
-    
+
     private char[]? _rentedArray;
     private Span<char> _chars;
     private int _position;
@@ -40,6 +57,12 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get => _chars.Slice(0, _position);
+    }
+
+    public Span<char> Available
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => _chars.Slice(_position);
     }
 
     public ref char this[int index]
@@ -108,20 +131,46 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
 
 #region Grow
 
-    internal void GrowBy(int additionalChars)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void GrowCore(int minCapacity)
     {
-        GrowTo(_position + additionalChars);
-    }
+        Debug.Assert(minCapacity > _chars.Length);
+        char[] newArray = ArrayNest<char>.Shared.Rent(minCapacity);
 
-    internal void GrowTo(int minCapacity)
-    {
-        int newCapacity = int.Max(minCapacity, _chars.Length * 2);
-        char[] newArray = Collections.Pooling.ArrayNest<char>.Shared.Rent(newCapacity);
         _chars.Slice(0, _position).CopyTo(newArray);
 
-        char[]? toReturn = _rentedArray;
+        ArrayNest<char>.Shared.Return(_rentedArray);
         _chars = _rentedArray = newArray;
-        Collections.Pooling.ArrayNest<char>.Shared.Return(toReturn);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Grow() => GrowCore(_chars.Length * 2);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void GrowBy(int additionalChars)
+    {
+        if (additionalChars > 0)
+        {
+            GrowCore((_chars.Length + additionalChars) * 2);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void GrowTo(int minCapacity)
+    {
+        int capacity = _chars.Length;
+        if (minCapacity > capacity)
+        {
+            GrowCore(int.Max(minCapacity, capacity * 2));
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void EnsureCanAdd(int count)
+    {
+        if (count <= 0 || _position + count <= _chars.Length)
+            return;
+        GrowBy(count);
     }
 
 #endregion
@@ -246,7 +295,7 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
     [OverloadResolutionPriority(95)]
     public void Write(
         [HandlesResourceDisposal] [InterpolatedStringHandlerArgument("")]
-        Interpolator interpolatedText)
+        ref Interpolator interpolatedText)
     {
         // the writing has already happened, we need to take back our variables
         _rentedArray = interpolatedText._rentedArray;
@@ -346,7 +395,156 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
 
 #endregion
 
+#region Align
+
+    public void Align(char ch, int alignment)
+    {
+        bool leftAlign = false;
+        if (alignment < 0)
+        {
+            leftAlign = true;
+            alignment = -alignment;
+        }
+
+        int paddingRequired = alignment - 1;
+        if (paddingRequired <= 0)
+        {
+            // The value is as large or larger than the required amount of padding,
+            // so just write the value.
+            AppendFormatted(ch);
+            return;
+        }
+
+        // Write the value along with the appropriate padding.
+        EnsureCanAdd(1 + paddingRequired);
+        if (leftAlign)
+        {
+            _chars[_position] = ch;
+            _position++;
+            _chars.Slice(_position, paddingRequired).Fill(' ');
+            _position += paddingRequired;
+        }
+        else
+        {
+            _chars.Slice(_position, paddingRequired).Fill(' ');
+            _position += paddingRequired;
+            _chars[_position] = ch;
+            _position++;
+        }
+    }
+
+    public void Align(string? str, int alignment)
+    {
+        if (str is null)
+            return;
+
+        bool leftAlign = false;
+        if (alignment < 0)
+        {
+            leftAlign = true;
+            alignment = -alignment;
+        }
+
+        int paddingRequired = alignment - str.Length;
+        if (paddingRequired <= 0)
+        {
+            // The value is as large or larger than the required amount of padding,
+            // so just write the value.
+            AppendLiteral(str);
+            return;
+        }
+
+        // Write the value along with the appropriate padding.
+        EnsureCanAdd(str.Length + paddingRequired);
+        if (leftAlign)
+        {
+            str.CopyTo(_chars.Slice(_position));
+            _position += str.Length;
+            _chars.Slice(_position, paddingRequired).Fill(' ');
+            _position += paddingRequired;
+        }
+        else
+        {
+            _chars.Slice(_position, paddingRequired).Fill(' ');
+            _position += paddingRequired;
+            str.CopyTo(_chars.Slice(_position));
+            _position += str.Length;
+        }
+    }
+
+    public void Align(scoped text txt, int alignment)
+    {
+        bool leftAlign = false;
+        if (alignment < 0)
+        {
+            leftAlign = true;
+            alignment = -alignment;
+        }
+
+        int paddingRequired = alignment - txt.Length;
+        if (paddingRequired <= 0)
+        {
+            // The value is as large or larger than the required amount of padding,
+            // so just write the value.
+            Write(txt);
+            return;
+        }
+
+        // Write the value along with the appropriate padding.
+        EnsureCanAdd(txt.Length + paddingRequired);
+        if (leftAlign)
+        {
+            txt.CopyTo(_chars.Slice(_position));
+            _position += txt.Length;
+            _chars.Slice(_position, paddingRequired).Fill(' ');
+            _position += paddingRequired;
+        }
+        else
+        {
+            _chars.Slice(_position, paddingRequired).Fill(' ');
+            _position += paddingRequired;
+            txt.CopyTo(_chars.Slice(_position));
+            _position += txt.Length;
+        }
+    }
+
+#endregion
+
 #region InterpolatedStringHandler Methods
+
+    private void AppendOrInsertAlignmentIfNeeded(int startingPos, int alignment)
+    {
+        Debug.Assert(startingPos >= 0 && startingPos <= _position);
+        Debug.Assert(alignment != 0);
+
+        int charsWritten = _position - startingPos;
+
+        bool leftAlign = false;
+        if (alignment < 0)
+        {
+            leftAlign = true;
+            alignment = -alignment;
+        }
+
+        int paddingNeeded = alignment - charsWritten;
+        if (paddingNeeded > 0)
+        {
+            EnsureCanAdd(paddingNeeded);
+
+            if (leftAlign)
+            {
+                _chars.Slice(_position, paddingNeeded).Fill(' ');
+            }
+            else
+            {
+                _chars.Slice(startingPos, charsWritten).CopyTo(_chars.Slice(startingPos + paddingNeeded));
+                _chars.Slice(startingPos, paddingNeeded).Fill(' ');
+            }
+
+            _position += paddingNeeded;
+        }
+    }
+
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -368,7 +566,25 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
     public void AppendFormatted(char ch)
         => Write(ch);
 
+    [OverloadResolutionPriority(100)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void AppendFormatted(char ch, int alignment, string? _ = default)
+        => Align(ch, alignment);
+
     [OverloadResolutionPriority(90)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void AppendFormatted(string? str)
+        => Write(str);
+
+    [OverloadResolutionPriority(90)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void AppendFormatted(string? str, int alignment, string? _ = default)
+        => Align(str, alignment);
+
+    [OverloadResolutionPriority(80)]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void AppendFormatted(text txt)
@@ -377,18 +593,322 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
     [OverloadResolutionPriority(80)]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void AppendFormatted(string? str)
-        => Write(str);
-
+    public void AppendFormatted(text txt, int alignment, string? _ = default)
+        => Align(txt, alignment);
 
     [OverloadResolutionPriority(70)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void AppendFormatted(
+        [HandlesResourceDisposal] [InterpolatedStringHandlerArgument("")]
+        ref Interpolator interpolatedText)
+    {
+        // the writing has already happened, we need to take back our variables
+        _rentedArray = interpolatedText._rentedArray;
+        _chars = interpolatedText._chars;
+        _position = interpolatedText._position;
+    }
+
+#region AppendFormatted primitives
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(bool boolean)
+    {
+        if (boolean)
+        {
+            AppendLiteral("true");
+        }
+        else
+        {
+            AppendLiteral("false");
+        }
+    }
+
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(byte u8,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!u8.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(sbyte i8,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!i8.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(short i16,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!i16.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(ushort u16,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!u16.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(int i32,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!i32.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(uint u32,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!u32.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(long i64,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!i64.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(ulong u64,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!u64.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+#if NET7_0_OR_GREATER
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(Int128 i128,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!i128.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(UInt128 u128,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!u128.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+#endif
+
+#if NET6_0_OR_GREATER
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(Half f16,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!f16.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+#endif
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(float f32,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!f32.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(double f64,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!f64.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(decimal dec,
+        [StringSyntax("NumericFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!dec.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(Guid value,
+        [StringSyntax("GuidFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!value.TryFormat(_chars.Slice(_position), out charsWritten, format))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+#if NET6_0_OR_GREATER
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(DateOnly date,
+        [StringSyntax("DateOnlyFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!date.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+#endif
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(DateTime value,
+        [StringSyntax("DateTimeFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!value.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(DateTimeOffset value,
+        [StringSyntax("DateTimeFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!value.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+#if NET6_0_OR_GREATER
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(TimeOnly time,
+        [StringSyntax("TimeOnlyFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!time.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+#endif
+
+    [OverloadResolutionPriority(60)]
+    public void AppendFormatted(TimeSpan value,
+        [StringSyntax("TimeSpanFormat")] string? format = null)
+    {
+        int charsWritten;
+        while (!value.TryFormat(_chars.Slice(_position), out charsWritten, format, default))
+        {
+            Grow();
+        }
+        _position += charsWritten;
+    }
+
+#endregion
+
+
+    [OverloadResolutionPriority(55)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void AppendFormatted<E>(E @enum,
+        [StringSyntax("EnumFormat")] string? format = null,
+        Constrain.IsEnum<E> _ = default)
+        where E : struct, Enum
+    {
+        int charsWritten;
+        while (!Enum.TryFormat<E>(@enum, _chars.Slice(_position), out charsWritten, format))
+        {
+            Grow();
+        }
+
+        _position += charsWritten;
+    }
+
+    [OverloadResolutionPriority(50)]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void AppendFormatted<T>(T value)
         => Write<T>(value);
 
 #if NET9_0_OR_GREATER
-    [OverloadResolutionPriority(60)]
+    [OverloadResolutionPriority(49)]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     // ReSharper disable once MethodOverloadWithOptionalParameter
@@ -397,28 +917,47 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
         => Write<T>(value);
 #endif
 
+    [OverloadResolutionPriority(51)]
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void AppendFormatted<T>(T value, string? format)
         => Format<T>(value, format);
-    
+
+    [OverloadResolutionPriority(51)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void AppendFormatted<T>(T value, int alignment)
+    {
+        int start = _position;
+        Write<T>(value);
+        if (alignment != 0)
+        {
+            AppendOrInsertAlignmentIfNeeded(start, alignment);
+        }
+    }
+
+    [OverloadResolutionPriority(51)]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void AppendFormatted<T>(T value, int alignment, string? format)
+    {
+        int start = _position;
+        Format<T>(value, format);
+        if (alignment != 0)
+        {
+            AppendOrInsertAlignmentIfNeeded(start, alignment);
+        }
+    }
+
+    [OverloadResolutionPriority(51)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void AppendFormatted<T>((T value, string? format) tuple)
         => Format<T>(tuple.value, tuple.format);
-    
+
+    [OverloadResolutionPriority(51)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void AppendFormatted<T>((T value, string? format, IFormatProvider? provider) tuple)
         => Format<T>(tuple.value, tuple.format, tuple.provider);
-    
-    
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public void AppendFormatted([InterpolatedStringHandlerArgument("")] Interpolator interpolatedText)
-    {
-        // the writing has already happened, we need to take back our variables
-        _rentedArray = interpolatedText._rentedArray;
-        _chars = interpolatedText._chars;
-        _position = interpolatedText._position;
-    }
 
 #endregion
 

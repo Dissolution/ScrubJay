@@ -1,5 +1,4 @@
 ﻿using ScrubJay.Enums;
-using ScrubJay.Text;
 using ScrubJay.Text.Building;
 
 namespace ScrubJay.Comparison;

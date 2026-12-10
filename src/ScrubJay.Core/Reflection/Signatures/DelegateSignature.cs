@@ -1,5 +1,4 @@
 using ScrubJay.Comparison;
-using ScrubJay.Text;
 
 namespace ScrubJay.Reflection.Signatures;
 

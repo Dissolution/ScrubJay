@@ -1,3 +1,5 @@
+#pragma warning disable IDE0220
+
 using ScrubJay.Comparison;
 
 namespace ScrubJay.Extensions;
@@ -8,6 +10,16 @@ namespace ScrubJay.Extensions;
 [PublicAPI]
 public static class DictionaryExtensions
 {
+    public static bool IsNotNull([AllowNull, NotNullWhen(true)] this IDictionary? dictionary)
+    {
+        return dictionary is not null;
+    }
+
+    public static bool IsNotEmpty([AllowNull, NotNullWhen(true)] this IDictionary? dictionary)
+    {
+        return dictionary is not null && dictionary.Count > 0;
+    }
+
     extension(IDictionary dictionary)
     {
 #region Contains
@@ -303,9 +315,9 @@ public static class DictionaryExtensions
         public void SetMany<K, V>(params ReadOnlySpan<(K Key, V? Value)> entries)
             where K : notnull
         {
-            foreach (var entry in entries)
+            foreach (var (key, value) in entries)
             {
-                dictionary[entry.Key] = entry.Value;
+                dictionary[key] = value;
             }
         }
 
@@ -338,9 +350,9 @@ public static class DictionaryExtensions
             if (entries is null)
                 return;
 
-            foreach (var entry in entries)
+            foreach (var (key, value) in entries)
             {
-                dictionary[entry.Key] = entry.Value;
+                dictionary[key] = value;
             }
         }
 
