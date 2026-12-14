@@ -1,3 +1,7 @@
+#pragma warning disable IDE0004
+// ReSharper disable RedundantCast
+
+
 namespace ScrubJay.Generics.Tests;
 
 public class AnyGetTypeTests
@@ -14,15 +18,10 @@ public class AnyGetTypeTests
 
         return;
 
-        static Type getTypeA<T>(ref readonly T? _)
-        {
-            return typeof(T);
-        }
+        // ReSharper disable once UnusedParameter.Local
+        static Type getTypeA<T>(T? _) => typeof(T);
 
-        static Type getTypeB<T>(ref readonly T? instance)
-        {
-            return instance?.GetType() ?? typeof(T);
-        }
+        static Type getTypeB<T>(T? instance) => instance?.GetType() ?? typeof(T);
     }
 
     public static TheoryData<object?, Type?> TestObjectTypes { get; } =
@@ -41,6 +40,7 @@ public class AnyGetTypeTests
     public void ObjectInstanceGetTypeWorks(object? instance, Type? expectedType)
     {
         var getType = instance?.GetType();
+        Assert.Equal(expectedType, getType);
         var anyGetType = Anything.GetType(instance);
         Assert.Equal(expectedType, anyGetType);
     }
@@ -50,6 +50,7 @@ public class AnyGetTypeTests
     public void GenericInstanceGetTypeWorks<I>(I? instance, Type? expectedType)
     {
         var getType = instance?.GetType();
+        Assert.Equal(expectedType, getType);
         var anyGetType = Anything.GetType(instance);
         Assert.Equal(expectedType, anyGetType);
     }
@@ -72,7 +73,7 @@ public class AnyGetTypeTests
 
         return;
 
-        static Type? testGetType<I>(in I? instance)
+        static Type testGetType<I>(in I? instance)
             where I : allows ref struct
         {
             return Anything.GetType<I>(instance);

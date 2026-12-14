@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using ScrubJay.Text.Building;
+using ScrubJay.Text.Splitting;
 
 namespace ScrubJay.Text;
 
@@ -12,7 +13,7 @@ public static class TextCaseExtensions
 {
     private static readonly CultureInfo _culture = CultureInfo.CurrentCulture;
     private static readonly TextInfo _textInfo = _culture.TextInfo;
-
+    
     private static string ToSnakeCase(string str, TextCase textCase)
     {
         using var text = new TextBuilder();

@@ -9,7 +9,7 @@ public static class SplittingExtensions
 {
     extension(string? str)
     {
-        public TextLineSplitEnumerator SplitLines() => new(str);
+        public TextNewLineSplitEnumerator SplitLines() => new(str);
         
         public SplitTextEnumerator SplitOn(char separator, StringComparison comparison = StringComparison.Ordinal)
         {
@@ -44,7 +44,7 @@ public static class SplittingExtensions
     
     extension(text text)
     {
-        public TextLineSplitEnumerator SplitLines() => new(text);
+        public TextNewLineSplitEnumerator SplitLines() => new(text);
         
         
         public SplitTextEnumerator SplitOn(char separator, StringComparison comparison = StringComparison.Ordinal)

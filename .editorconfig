@@ -1037,6 +1037,9 @@ dotnet_diagnostic.CA1727.severity = error
 dotnet_diagnostic.CA1802.severity = suggestion
 dotnet_code_quality.CA1802.required_modifiers = readonly
 
+# CA1810
+dotnet_diagnostic.CA1810.severity = suggestion
+
 # CA1812 - Avoid uninstantiated internal classes
 dotnet_diagnostic.CA1812.severity = suggestion
 

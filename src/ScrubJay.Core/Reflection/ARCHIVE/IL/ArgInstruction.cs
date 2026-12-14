@@ -28,12 +28,12 @@ public abstract class ArgInstruction<A> : Instruction
             OpCode,
             ": ",
             {Argument, format, provider},
-        }.Wrote(out charsWritten);
+        }.TryFormat(out charsWritten);
     }
 
     public override string ToString(string? format, IFormatProvider? provider = null)
     {
-        using var builder = new InterpolatedText(2, 2);
+        using var builder = new Interpolator(2, 2);
         builder.Write(OpCode);
         builder.Write(": ");
         builder.Format(Argument, format, provider);

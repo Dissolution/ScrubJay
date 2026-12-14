@@ -8,20 +8,22 @@ public sealed class LogMessage
     public static implicit operator LogMessage(
         [HandlesResourceDisposal] LogMessageBuilder interpolatedMessage) => new(interpolatedMessage);
 
-    public CompositeFormat Template { get; init; }
+    public required CompositeFormat Template { get; init; }
 
-    public List<Argument> Arguments { get; init; }
+    public required List<Argument> Arguments { get; init; }
 
     public LogMessage()
     {
     }
 
+    [SetsRequiredMembers]
     public LogMessage(string? message)
     {
         Template = CompositeFormat.Parse(message ?? "");
         Arguments = [];
     }
 
+    [SetsRequiredMembers]
     public LogMessage([HandlesResourceDisposal] LogMessageBuilder interpolatedMessage)
     {
         // deconstruction handles disposal

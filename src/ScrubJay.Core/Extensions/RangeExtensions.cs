@@ -1,3 +1,5 @@
+using ScrubJay.Utilities;
+
 namespace ScrubJay.Extensions;
 
 [PublicAPI]

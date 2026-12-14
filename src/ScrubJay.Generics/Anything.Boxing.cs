@@ -40,7 +40,7 @@ public static partial class Anything
     public static bool CanBox<T>(T? instance = default, Constrain.AllowsRefStruct<T> _ = default)
         where T : allows ref struct
     {
-        return !AnythingGetTypeCache<T>.GetType(in instance).IsByRefLike;
+        return !GetType(instance).IsByRefLike;
     }
 #endif
 
@@ -197,7 +197,10 @@ public static partial class Anything
 
     [UsedImplicitly]
 #pragma warning disable IDE0051
-    private static ref T UnsafeUnboxRef<T>(object box)
+    internal static ref T UnsafeUnboxRef<T>(object box)
+#if NET9_0_OR_GREATER
+        where T : allows ref struct
+#endif
 #pragma warning restore IDE0051
     {
         Emit.Ldarg(nameof(box));

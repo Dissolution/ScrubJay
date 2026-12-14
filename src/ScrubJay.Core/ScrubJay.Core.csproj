@@ -27,11 +27,8 @@
     </ItemGroup>
     
     <ItemGroup>
-        <Content Include="Memory\ARCHIVE\ScrubJay.Memory.csproj"/>
-    </ItemGroup>
-    
-    <ItemGroup>
       <Folder Include="Expressions\" />
+      <Folder Include="Reflection\ARCHIVE\Extensions\" />
     </ItemGroup>
 
     <PropertyGroup>

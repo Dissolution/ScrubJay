@@ -21,7 +21,7 @@ public static class TextHelper
         return obj switch
         {
             char or string or char[] or ReadOnlyMemory<char> => true,
-            _ => false
+            _ => false,
         };
     }
 

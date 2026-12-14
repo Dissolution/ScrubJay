@@ -17,9 +17,12 @@ namespace ScrubJay.Text;
 /// fluent collection initialization</a>
 /// </remarks>
 [PublicAPI]
+[InterpolatedStringHandler]
 [StructLayout(LayoutKind.Auto)]
 public ref struct TryFormatter : IEnumerable
 {
+    public static implicit operator TryFormatter(Span<char> destination) => new(destination);
+
     private Span<char> _destination;
     private int _position;
     private bool _hasFailed;
@@ -59,6 +62,9 @@ public ref struct TryFormatter : IEnumerable
         return false;
     }
 
+#region Add
+
+    [OverloadResolutionPriority(100)]
     public bool Add(char ch)
     {
         if (_hasFailed)
@@ -76,7 +82,25 @@ public ref struct TryFormatter : IEnumerable
         return SetError();
     }
 
+    [OverloadResolutionPriority(90)]
+    public bool Add(string? str)
+    {
+        if (_hasFailed)
+            return false;
 
+        if (str is null)
+            return true;
+
+        if (str.TryCopyTo(Available))
+        {
+            _position += str.Length;
+            return true;
+        }
+
+        return SetError();
+    }
+
+    [OverloadResolutionPriority(80)]
     public bool Add(scoped text text)
     {
         if (_hasFailed)
@@ -91,41 +115,27 @@ public ref struct TryFormatter : IEnumerable
         return SetError();
     }
 
-    public bool Add(string? str) => Add(str.AsSpan());
-
-    public bool Add<T>(T? value)
+    [OverloadResolutionPriority(70)]
+    public bool Add([InterpolatedStringHandlerArgument("")] ref TryFormatter formatter)
     {
-        if (_hasFailed)
-            return false;
-
-        string? str;
-        if (value is IFormattable)
-        {
-            // If the value can format itself directly into our buffer, do so
-            if (value is ISpanFormattable)
-            {
-                if (!((ISpanFormattable)value).TryFormat(Available, out int charsWritten, default, default))
-                {
-                    return SetError();
-                }
-
-                _position += charsWritten;
-                return true;
-            }
-
-            str = ((IFormattable)value).ToString(null, null);
-        }
-        else
-        {
-            str = value?.ToString();
-        }
-
-        return Add(str);
+        _destination = formatter._destination;
+        _position = formatter._position;
+        _hasFailed = formatter._hasFailed;
+        return !_hasFailed;
     }
 
-    public bool Add<T>(T? value,
-        string? format,
-        IFormatProvider? provider = null)
+#if NET9_0_OR_GREATER
+    [OverloadResolutionPriority(49)]
+    public bool Add<T>(T? value, Constrain.AllowsRefStruct<T> _ = default)
+        where T : allows ref struct
+    {
+        string? str = Anything.ToString(value);
+        return Add(str);
+    }
+#endif
+
+    [OverloadResolutionPriority(50)]
+    public bool Add<T>(T? value, string? format = null, IFormatProvider? provider = null)
     {
         if (_hasFailed)
             return false;
@@ -152,12 +162,20 @@ public ref struct TryFormatter : IEnumerable
             str = value?.ToString();
         }
 
-        return Add(str);
+        if (str is null)
+            return true;
+
+        if (str.TryCopyTo(Available))
+        {
+            _position += str.Length;
+            return true;
+        }
+
+        return SetError();
     }
 
-    public bool Add<T>(T? value,
-        text format,
-        IFormatProvider? provider = null)
+    [OverloadResolutionPriority(49)]
+    public bool Add<T>(T? value, scoped text format = default, IFormatProvider? provider = null)
     {
         if (_hasFailed)
             return false;
@@ -184,25 +202,53 @@ public ref struct TryFormatter : IEnumerable
             str = value?.ToString();
         }
 
-        return Add(str);
+        if (str is null)
+            return true;
+
+        if (str.TryCopyTo(Available))
+        {
+            _position += str.Length;
+            return true;
+        }
+
+        return SetError();
     }
 
+    [OverloadResolutionPriority(60)]
     public bool Add<T>((T? Value, string? Format) valueTuple)
         => Add<T>(valueTuple.Value, valueTuple.Format);
 
+    [OverloadResolutionPriority(60)]
     public bool Add<T>(Tuple<T?, string?> tuple)
         => Add<T>(tuple.Item1, tuple.Item2);
 
+    [OverloadResolutionPriority(60)]
     public bool Add<T>((T? Value, string? Format, IFormatProvider? Provider) valueTuple)
         => Add<T>(valueTuple.Value, valueTuple.Format, valueTuple.Provider);
 
+    [OverloadResolutionPriority(60)]
     public bool Add<T>(Tuple<T?, string?, IFormatProvider?> tuple)
         => Add<T>(tuple.Item1, tuple.Item2, tuple.Item3);
 
+#endregion
 
-    public delegate bool FormatWriterAdd(ref TryFormatter writer);
+#region InterpolatedStringHandler
 
-    public bool Add(FormatWriterAdd del) => del(ref this);
+    public void AppendLiteral(string str) => Add(str);
+    public void AppendFormatted(char ch) => Add(ch);
+    public void AppendFormatted(string? str) => Add(str);
+    public void AppendFormatted(scoped text txt) => Add(txt);
+    public void AppendFormatted([InterpolatedStringHandlerArgument("")] ref TryFormatter formatter) => Add(ref formatter);
+    public void AppendFormatted<T>(T? value, string? format = null) => Add<T>(value, format);
+
+#if NET9_0_OR_GREATER
+    public void AppendFormatted<T>(T? value, Constrain.AllowsRefStruct<T> _ = default)
+        where T : allows ref struct
+        => Add(value, _);
+#endif
+
+#endregion
+
 
     public void Clear()
     {
@@ -217,8 +263,8 @@ public ref struct TryFormatter : IEnumerable
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public char[] ToArray() => _destination.Slice(0, _position).ToArray();
-    
-    public readonly bool GetResult(out int charsWritten)
+
+    public readonly bool TryFormat(out int charsWritten)
     {
         if (!_hasFailed)
         {
@@ -230,13 +276,6 @@ public ref struct TryFormatter : IEnumerable
         _destination.Clear();
         charsWritten = 0;
         return false;
-    }
-
-    public readonly string GetString()
-    {
-        if (_hasFailed)
-            return string.Empty;
-        return _destination[.._position].AsString();
     }
 
     public override string ToString() => _destination.Slice(0, _position).AsString();

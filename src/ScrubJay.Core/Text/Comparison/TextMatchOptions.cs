@@ -7,14 +7,13 @@ public sealed record class TextMatchOptions
 {
     public StringComparison StringComparison { get; init; } = StringComparison.Ordinal;
 
-    public bool StartsWith { get; init; } = false;
+    public bool StartsWith { get; init; }
 
-    public bool EndsWith { get; init; } = false;
+    public bool EndsWith { get; init; }
 
-    public bool Contains { get; init; } = false;
+    public bool Contains { get; init; }
 
-
-    public bool IgnoresCase => (((int)StringComparison % 2) != 0);
+    public bool IgnoresCase => ((int)StringComparison % 2) != 0;
 
     public bool IsExact => (StringComparison == StringComparison.Ordinal) &&
         !StartsWith && !EndsWith && !Contains;
@@ -27,5 +26,3 @@ public sealed record class TextMatchOptions
         StringComparison = comparison;
     }
 }
-
-

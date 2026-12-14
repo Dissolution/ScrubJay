@@ -16,4 +16,8 @@
         <PackageReference Include="Nullable" PrivateAssets="all"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="ScrubJay.Functional"/>
+        <InternalsVisibleTo Include="ScrubJay"/>
+    </ItemGroup>
 </Project>

@@ -1,8 +1,5 @@
 namespace ScrubJay.Extensions;
 
-/// <summary>
-/// Extensions on <see cref="ReadOnlySpan{char}"/>.
-/// </summary>
 [PublicAPI]
 public static class TextExtensions
 {

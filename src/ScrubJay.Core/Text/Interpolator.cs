@@ -397,6 +397,39 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
 
 #region Align
 
+    private void AppendOrInsertAlignmentIfNeeded(int startingPos, int alignment)
+    {
+        Debug.Assert(startingPos >= 0 && startingPos <= _position);
+        Debug.Assert(alignment != 0);
+
+        int charsWritten = _position - startingPos;
+
+        bool leftAlign = false;
+        if (alignment < 0)
+        {
+            leftAlign = true;
+            alignment = -alignment;
+        }
+
+        int paddingNeeded = alignment - charsWritten;
+        if (paddingNeeded > 0)
+        {
+            EnsureCanAdd(paddingNeeded);
+
+            if (leftAlign)
+            {
+                _chars.Slice(_position, paddingNeeded).Fill(' ');
+            }
+            else
+            {
+                _chars.Slice(startingPos, charsWritten).CopyTo(_chars.Slice(startingPos + paddingNeeded));
+                _chars.Slice(startingPos, paddingNeeded).Fill(' ');
+            }
+
+            _position += paddingNeeded;
+        }
+    }
+
     public void Align(char ch, int alignment)
     {
         bool leftAlign = false;
@@ -511,40 +544,6 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
 #endregion
 
 #region InterpolatedStringHandler Methods
-
-    private void AppendOrInsertAlignmentIfNeeded(int startingPos, int alignment)
-    {
-        Debug.Assert(startingPos >= 0 && startingPos <= _position);
-        Debug.Assert(alignment != 0);
-
-        int charsWritten = _position - startingPos;
-
-        bool leftAlign = false;
-        if (alignment < 0)
-        {
-            leftAlign = true;
-            alignment = -alignment;
-        }
-
-        int paddingNeeded = alignment - charsWritten;
-        if (paddingNeeded > 0)
-        {
-            EnsureCanAdd(paddingNeeded);
-
-            if (leftAlign)
-            {
-                _chars.Slice(_position, paddingNeeded).Fill(' ');
-            }
-            else
-            {
-                _chars.Slice(startingPos, charsWritten).CopyTo(_chars.Slice(startingPos + paddingNeeded));
-                _chars.Slice(startingPos, paddingNeeded).Fill(' ');
-            }
-
-            _position += paddingNeeded;
-        }
-    }
-
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

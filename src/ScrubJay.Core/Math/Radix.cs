@@ -113,51 +113,51 @@ public static partial class Radix
         /// <summary>
         /// Binary
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Binary_number"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Binary_number"/>
         public const string BASE2 = "01";
 
         /// <summary>
         /// Senary
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Senary"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Senary"/>
         public const string BASE6 = "012345";
 
         /// <summary>
         /// Octal
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Octal"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Octal"/>
         public const string BASE8 = "01234567";
         public const string BASE8_BAGUA = "☷☳☵☱☶☲☴☰";
 
         /// <summary>
         /// Decimal
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Decimal"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Decimal"/>
         public const string BASE10 = "0123456789";
 
         /// <summary>
         /// Duodecimal / Dozenal
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Duodecimal"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Duodecimal"/>
         public const string BASE12 = "0123456789AB";
         public const string BASE12_PITMAN = "0123456789↊↋";
 
         /// <summary>
         /// Hexadecimal
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Hexadecimal"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Hexadecimal"/>
         public const string BASE16 = "0123456789ABCDEF";
 
         /// <summary>
         /// Vigesimal
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Vigesimal"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Vigesimal"/>
         public const string BASE20 = "0123456789ABCDEFGHIJ";
 
         /// <summary>
         /// Base32
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Base32"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Base32"/>
         public const string BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
         public const string BASE32_EXT_HEX = "0123456789ABCDEFGHIJKLMNOPQRSTUV";
         public const string BASE32_WORDSAFE = "23456789CFGHJMPQRVWXcfghjmpqrvwx";
@@ -165,19 +165,19 @@ public static partial class Radix
         /// <summary>
         /// Hexatrigesimal
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Base36"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Base36"/>
         public const string BASE36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
         /// <summary>
         /// Base62
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Base62"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Base62"/>
         public const string BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
         /// <summary>
         /// Base64
         /// </summary>
-        /// <seealso cref="https://en.wikipedia.org/wiki/Base64"/>
+        /// <seealso href="https://en.wikipedia.org/wiki/Base64"/>
         public const string BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
         public const string BASE64_URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     }

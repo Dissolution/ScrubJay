@@ -55,7 +55,7 @@ public sealed partial class Argument :
             Type.Alias,
             " = ",
             (Value, format.AsString(), provider),
-        }.GetResult(out charsWritten);
+        }.TryFormat(out charsWritten);
     }
 
     public string ToString(string? format, IFormatProvider? provider = null)

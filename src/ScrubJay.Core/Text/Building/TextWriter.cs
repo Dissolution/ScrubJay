@@ -222,11 +222,11 @@ public class TextWriter :
     public void Write(
         [HandlesResourceDisposal] [InterpolatedStringHandlerArgument("")]
 #pragma warning disable IDE0060
-        InterpolatedTextWriter interpolatedText)
+        ref InterpolatedTextWriter interpolatedText)
 #pragma warning restore IDE0060
     {
         // It already wrote to us and does not need to be disposed
-        return;
+       
     }
 
     [OverloadResolutionPriority(10)]

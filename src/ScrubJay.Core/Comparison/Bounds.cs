@@ -20,7 +20,7 @@ internal enum BoundsOptions : byte
     MaxIsInclusive = 1 << 3,
     MaxIsExclusive = 0,
 }
-#pragma warning enable CA1069
+#pragma warning restore CA1069
 
 [StructLayout(LayoutKind.Auto)]
 public readonly struct Bounds<T> :
