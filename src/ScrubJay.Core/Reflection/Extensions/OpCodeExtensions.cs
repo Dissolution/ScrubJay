@@ -85,10 +85,10 @@ public static
         }
 
         var validOneBytes = _oneByteOpcodes
-            .Where(o => o.Name is not null)
+            .Where(static o => o.Name is not null)
             .ToArray();
         var validTwoBytes = _twoByteOpcodes
-            .Where(o => o.Name is not null)
+            .Where(static o => o.Name is not null)
             .ToArray();
 
 

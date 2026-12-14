@@ -222,7 +222,7 @@ public static class NaughtyObjects
         yield return new(c, "infinite", "ToList, Count, and serialization never return.", Infinite());
         yield return new(c, "single pass", "The second enumeration throws InvalidOperationException.", new SinglePassEnumerable());
         yield return new(c, "throws after two items", "Fails partway through, after side effects on the first items.", ThrowsAfterTwo());
-        yield return new(c, "different every enumeration", "A lazy LINQ query; enumerating twice yields different values.", Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()));
+        yield return new(c, "different every enumeration", "A lazy LINQ query; enumerating twice yields different values.", Enumerable.Range(0, 3).Select(static _ => Guid.NewGuid()));
     }
 
     private static IEnumerable<NaughtyObject> Graphs()
@@ -306,7 +306,7 @@ public static class NaughtyObjects
         yield return new(c, "canceled Task", "Awaiting throws TaskCanceledException.", Task.FromCanceled(new CancellationToken(canceled: true)));
         yield return new(c, "never-completing Task", "Awaiting hangs; reading Result blocks forever.", new TaskCompletionSource().Task);
         yield return new(c, "boxed ValueTask<int>", "A struct pretending to be a task; awaiting one backed by IValueTaskSource twice is undefined behavior.", new ValueTask<int>(1));
-        yield return new(c, "Lazy<int> whose factory throws", "Reading Value throws, and keeps throwing (the exception is cached).", new Lazy<int>(() => throw new InvalidOperationException("Naughty lazy.")));
+        yield return new(c, "Lazy<int> whose factory throws", "Reading Value throws, and keeps throwing (the exception is cached).", new Lazy<int>(static () => throw new InvalidOperationException("Naughty lazy.")));
     }
 
     private static IEnumerable<NaughtyObject> Exceptions()

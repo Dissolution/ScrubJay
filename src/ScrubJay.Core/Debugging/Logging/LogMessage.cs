@@ -32,7 +32,7 @@ public sealed class LogMessage
 
     public override string ToString()
     {
-        object?[] argObjects = Arguments.Select(arg => arg.Value).ToArray();
+        object?[] argObjects = Arguments.Select(static arg => arg.Value).ToArray();
         return string.Format(null, Template, argObjects);
     }
 }

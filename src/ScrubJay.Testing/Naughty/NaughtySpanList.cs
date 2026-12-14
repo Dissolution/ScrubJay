@@ -80,16 +80,16 @@ public static class NaughtySpanList
         const string c = "Byte spans";
         return new List<NaughtyCase<NaughtyReadOnlySpanConsumer<byte>>>
         {
-            new(c, "default", "Empty, with a null reference underneath.", consumer => consumer(default)),
-            new(c, "lone UTF-8 lead byte", "0xC3 with no continuation byte; invalid UTF-8.", consumer => consumer(new byte[] { 0xC3 })),
-            new(c, "overlong UTF-8", "0xC0 0xAF is an overlong '/'; decoders that accept it allow path-traversal bypasses.", consumer => consumer(new byte[] { 0xC0, 0xAF })),
-            new(c, "UTF-8-encoded surrogate", "0xED 0xA0 0x80 encodes U+D800, which UTF-8 forbids (CESU-8 style).", consumer => consumer(new byte[] { 0xED, 0xA0, 0x80 })),
-            new(c, "0xFF", "Never valid anywhere in UTF-8.", consumer => consumer(new byte[] { 0xFF })),
-            new(c, "truncated 4-byte sequence", "The first three bytes of an emoji; streaming decoders must wait for more input.", consumer => consumer(new byte[] { 0xF0, 0x9F, 0x98 })),
-            new(c, "UTF-8 BOM", "Decoders that do not strip it yield U+FEFF before the text.", consumer => consumer(new byte[] { 0xEF, 0xBB, 0xBF, 0x61 })),
-            new(c, "UTF-16LE BOM", "UTF-16 text where UTF-8 is expected.", consumer => consumer(new byte[] { 0xFF, 0xFE, 0x61, 0x00 })),
-            new(c, "unaligned", "Starts one byte into its array, so reads of wider types are unaligned; Unsafe.Read<T> requires alignment and Unsafe.ReadUnaligned does not.", consumer => consumer(Patterned<byte>(9).AsSpan(1))),
-            new(c, "length 7", "MemoryMarshal.Cast<byte, int> silently drops the last 3 bytes.", consumer => consumer(Patterned<byte>(7))),
+            new(c, "default", "Empty, with a null reference underneath.", static consumer => consumer(default)),
+            new(c, "lone UTF-8 lead byte", "0xC3 with no continuation byte; invalid UTF-8.", static consumer => consumer(new byte[] { 0xC3 })),
+            new(c, "overlong UTF-8", "0xC0 0xAF is an overlong '/'; decoders that accept it allow path-traversal bypasses.", static consumer => consumer(new byte[] { 0xC0, 0xAF })),
+            new(c, "UTF-8-encoded surrogate", "0xED 0xA0 0x80 encodes U+D800, which UTF-8 forbids (CESU-8 style).", static consumer => consumer(new byte[] { 0xED, 0xA0, 0x80 })),
+            new(c, "0xFF", "Never valid anywhere in UTF-8.", static consumer => consumer(new byte[] { 0xFF })),
+            new(c, "truncated 4-byte sequence", "The first three bytes of an emoji; streaming decoders must wait for more input.", static consumer => consumer(new byte[] { 0xF0, 0x9F, 0x98 })),
+            new(c, "UTF-8 BOM", "Decoders that do not strip it yield U+FEFF before the text.", static consumer => consumer(new byte[] { 0xEF, 0xBB, 0xBF, 0x61 })),
+            new(c, "UTF-16LE BOM", "UTF-16 text where UTF-8 is expected.", static consumer => consumer(new byte[] { 0xFF, 0xFE, 0x61, 0x00 })),
+            new(c, "unaligned", "Starts one byte into its array, so reads of wider types are unaligned; Unsafe.Read<T> requires alignment and Unsafe.ReadUnaligned does not.", static consumer => consumer(Patterned<byte>(9).AsSpan(1))),
+            new(c, "length 7", "MemoryMarshal.Cast<byte, int> silently drops the last 3 bytes.", static consumer => consumer(Patterned<byte>(7))),
         };
     }
 
@@ -98,11 +98,11 @@ public static class NaughtySpanList
         const string c = "Object spans";
         return new List<NaughtyCase<NaughtyReadOnlySpanConsumer<object?>>>
         {
-            new(c, "default", "Empty, with a null reference underneath.", consumer => consumer(default)),
-            new(c, "all nulls", "Three null elements.", consumer => consumer(new object?[3])),
-            new(c, "backed by a string[]", "Fine as ReadOnlySpan<object?>, but creating a Span<object?> over the same array throws ArrayTypeMismatchException.", consumer => consumer((object?[])new[] { "a", "b" })),
+            new(c, "default", "Empty, with a null reference underneath.", static consumer => consumer(default)),
+            new(c, "all nulls", "Three null elements.", static consumer => consumer(new object?[3])),
+            new(c, "backed by a string[]", "Fine as ReadOnlySpan<object?>, but creating a Span<object?> over the same array throws ArrayTypeMismatchException.", static consumer => consumer((object?[])new[] { "a", "b" })),
             //new(c, "every boxable naughty object", "The whole NaughtyObjectList, as one span.", consumer => consumer(NaughtyObjects.CreateValues().ToArray())),
-            new(c, "array containing itself", "A one-element cycle.", consumer =>
+            new(c, "array containing itself", "A one-element cycle.", static consumer =>
             {
                 var array = new object?[1];
                 array[0] = array;
@@ -120,28 +120,28 @@ public static class NaughtySpanList
         const string c = "Overlaps";
         return new List<NaughtyCase<NaughtyOverlapConsumer<T>>>
         {
-            new(c, "identical", "Source and destination are the same memory.", consumer =>
+            new(c, "identical", "Source and destination are the same memory.", static consumer =>
             {
                 var array = Patterned<T>(8);
                 consumer(array, array);
             }),
-            new(c, "destination one ahead", "A naive forward copy smears the first element across the destination.", consumer =>
+            new(c, "destination one ahead", "A naive forward copy smears the first element across the destination.", static consumer =>
             {
                 var array = Patterned<T>(16);
                 consumer(array.AsSpan(0, 8), array.AsSpan(1, 8));
             }),
-            new(c, "destination one behind", "A naive backward copy corrupts the result.", consumer =>
+            new(c, "destination one behind", "A naive backward copy corrupts the result.", static consumer =>
             {
                 var array = Patterned<T>(16);
                 consumer(array.AsSpan(1, 8), array.AsSpan(0, 8));
             }),
-            new(c, "adjacent", "Touching but not overlapping; overlap checks that use <= instead of < misfire.", consumer =>
+            new(c, "adjacent", "Touching but not overlapping; overlap checks that use <= instead of < misfire.", static consumer =>
             {
                 var array = Patterned<T>(16);
                 consumer(array.AsSpan(0, 8), array.AsSpan(8, 8));
             }),
-            new(c, "destination shorter", "CopyTo throws ArgumentException; TryCopyTo returns false.", consumer => consumer(Patterned<T>(8), new T[4])),
-            new(c, "destination longer", "Elements past the source length keep stale values.", consumer => consumer(Patterned<T>(8), new T[16])),
+            new(c, "destination shorter", "CopyTo throws ArgumentException; TryCopyTo returns false.", static consumer => consumer(Patterned<T>(8), new T[4])),
+            new(c, "destination longer", "Elements past the source length keep stale values.", static consumer => consumer(Patterned<T>(8), new T[16])),
         };
     }
 
@@ -150,59 +150,59 @@ public static class NaughtySpanList
         const string c = "Utf8JsonReader";
         return new List<NaughtyCase<NaughtyJsonReaderConsumer>>
         {
-            new(c, "before the first Read", "TokenType is None until Read is called.", consumer =>
+            new(c, "before the first Read", "TokenType is None until Read is called.", static consumer =>
             {
                 var reader = new Utf8JsonReader("{}"u8);
                 consumer(ref reader);
             }),
-            new(c, "empty final input", "Read throws JsonException.", consumer =>
+            new(c, "empty final input", "Read throws JsonException.", static consumer =>
             {
 #pragma warning disable IDE0301
                 var reader = new Utf8JsonReader([]);
 #pragma warning restore IDE0301
                 consumer(ref reader);
             }),
-            new(c, "partial, not final", "Read returns false mid-document, which is not the end of the document; BytesConsumed says where to resume.", consumer =>
+            new(c, "partial, not final", "Read returns false mid-document, which is not the end of the document; BytesConsumed says where to resume.", static consumer =>
             {
                 var reader = new Utf8JsonReader("{\"a\":"u8, isFinalBlock: false, state: default);
                 consumer(ref reader);
             }),
-            new(c, "tokens split across segments", "For split tokens, HasValueSequence is true and ValueSpan is empty.", consumer =>
+            new(c, "tokens split across segments", "For split tokens, HasValueSequence is true and ValueSpan is empty.", static consumer =>
             {
                 var reader = new Utf8JsonReader(NaughtySegment<byte>.Sequence("{\"na"u8.ToArray(), "me\":\"va"u8.ToArray(), "lue\"}"u8.ToArray()));
                 consumer(ref reader);
             }),
-            new(c, "escaped property name", "ValueSpan holds the escaped bytes; compare with ValueTextEquals or GetString, not ValueSpan.", consumer =>
+            new(c, "escaped property name", "ValueSpan holds the escaped bytes; compare with ValueTextEquals or GetString, not ValueSpan.", static consumer =>
             {
                 var reader = new Utf8JsonReader("{\"\\u0041\":1}"u8);
                 consumer(ref reader);
             }),
-            new(c, "lone surrogate escape", "Valid JSON, but GetString throws InvalidOperationException.", consumer =>
+            new(c, "lone surrogate escape", "Valid JSON, but GetString throws InvalidOperationException.", static consumer =>
             {
                 var reader = new Utf8JsonReader("\"\\uD800\""u8);
                 consumer(ref reader);
             }),
-            new(c, "number beyond ulong", "TryGetInt64 and TryGetUInt64 both return false.", consumer =>
+            new(c, "number beyond ulong", "TryGetInt64 and TryGetUInt64 both return false.", static consumer =>
             {
                 var reader = new Utf8JsonReader("18446744073709551616"u8);
                 consumer(ref reader);
             }),
-            new(c, "comments allowed", "Produces Comment tokens that consumers must skip.", consumer =>
+            new(c, "comments allowed", "Produces Comment tokens that consumers must skip.", static consumer =>
             {
                 var reader = new Utf8JsonReader("/* note */ 1"u8, new JsonReaderOptions { CommentHandling = JsonCommentHandling.Allow });
                 consumer(ref reader);
             }),
-            new(c, "trailing comma allowed", "An array whose last element is followed by a comma.", consumer =>
+            new(c, "trailing comma allowed", "An array whose last element is followed by a comma.", static consumer =>
             {
                 var reader = new Utf8JsonReader("[1,]"u8, new JsonReaderOptions { AllowTrailingCommas = true });
                 consumer(ref reader);
             }),
-            new(c, "duplicate property names", "The reader accepts them; whether the first or last wins is up to the consumer.", consumer =>
+            new(c, "duplicate property names", "The reader accepts them; whether the first or last wins is up to the consumer.", static consumer =>
             {
                 var reader = new Utf8JsonReader("{\"a\":1,\"a\":2}"u8);
                 consumer(ref reader);
             }),
-            new(c, "65 levels deep", "Exceeds the default MaxDepth of 64, so Read throws partway through.", consumer =>
+            new(c, "65 levels deep", "Exceeds the default MaxDepth of 64, so Read throws partway through.", static consumer =>
             {
                 var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(new string('[', 65) + new string(']', 65)));
                 consumer(ref reader);
@@ -215,22 +215,22 @@ public static class NaughtySpanList
         const string c = "SequenceReader";
         return new List<NaughtyCase<NaughtySequenceReaderConsumer>>
         {
-            new(c, "empty", "End is true immediately.", consumer =>
+            new(c, "empty", "End is true immediately.", static consumer =>
             {
                 var reader = new SequenceReader<byte>(ReadOnlySequence<byte>.Empty);
                 consumer(ref reader);
             }),
-            new(c, "value split across segments", "A 4-byte value spans two segments, so code that reads only CurrentSpan fails; TryReadLittleEndian handles it.", consumer =>
+            new(c, "value split across segments", "A 4-byte value spans two segments, so code that reads only CurrentSpan fails; TryReadLittleEndian handles it.", static consumer =>
             {
                 var reader = new SequenceReader<byte>(NaughtySegment<byte>.Sequence(new byte[] { 1, 2 }, new byte[] { 3, 4, 5 }));
                 consumer(ref reader);
             }),
-            new(c, "empty middle segment", "Valid, but loops that stop at the first empty span end early.", consumer =>
+            new(c, "empty middle segment", "Valid, but loops that stop at the first empty span end early.", static consumer =>
             {
                 var reader = new SequenceReader<byte>(NaughtySegment<byte>.Sequence(new byte[] { 1, 2 }, Array.Empty<byte>(), new byte[] { 3, 4 }));
                 consumer(ref reader);
             }),
-            new(c, "only empty segments", "Two segments and zero bytes.", consumer =>
+            new(c, "only empty segments", "Two segments and zero bytes.", static consumer =>
             {
                 var reader = new SequenceReader<byte>(NaughtySegment<byte>.Sequence(Array.Empty<byte>(), Array.Empty<byte>()));
                 consumer(ref reader);
@@ -243,27 +243,27 @@ public static class NaughtySpanList
         const string c = "TypedReference";
         return new List<NaughtyCase<NaughtyTypedReferenceConsumer>>
         {
-            new(c, "int local", "Refers to a stack variable; TypedReference.ToObject boxes a copy.", consumer =>
+            new(c, "int local", "Refers to a stack variable; TypedReference.ToObject boxes a copy.", static consumer =>
             {
                 var value = 42;
                 consumer(__makeref(value));
             }),
-            new(c, "null string local", "ToObject returns null, but GetTargetType still reports String.", consumer =>
+            new(c, "null string local", "ToObject returns null, but GetTargetType still reports String.", static consumer =>
             {
                 string? value = null;
                 consumer(__makeref(value));
             }),
-            new(c, "struct local", "Refers to a multi-field struct on the stack.", consumer =>
+            new(c, "struct local", "Refers to a multi-field struct on the stack.", static consumer =>
             {
                 var value = DateTime.MaxValue;
                 consumer(__makeref(value));
             }),
-            new(c, "array element", "Refers to an element inside a heap array.", consumer =>
+            new(c, "array element", "Refers to an element inside a heap array.", static consumer =>
             {
                 var array = new[] { 1, 2, 3 };
                 consumer(__makeref(array[1]));
             }),
-            new(c, "field of a heap object", "Refers to a field inside a class instance.", consumer =>
+            new(c, "field of a heap object", "Refers to a field inside a class instance.", static consumer =>
             {
                 var box = new StrongBox<int>(7);
                 consumer(__makeref(box.Value));

@@ -1,4 +1,7 @@
-﻿using System.Reflection.Emit;
+﻿#pragma warning disable
+// ReSharper Disable All
+
+using System.Reflection.Emit;
 using ScrubJay.Debugging;
 using ScrubJay.Sandboxes.ConsoleApp;
 using ScrubJay.Reflection.Extensions;
@@ -7,11 +10,11 @@ using ScrubJay.Text.Building;
 Console.OutputEncoding = Encoding.UTF8;
 
 
-var opcodes = OpCodes.All.Where(op => op.UsesLocal()).ToList();
+var opcodes = OpCodes.All.Where(static op => op.UsesLocal()).ToList();
 
 var txt = TextBuilder.New
     .Append('[')
-    .Delimit(", ", opcodes, (b,op) =>
+    .Delimit(", ", opcodes, (b, op) =>
     {
         b.Append("OpCodes.");
         var name = op.Name!;
