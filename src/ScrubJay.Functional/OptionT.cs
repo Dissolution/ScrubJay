@@ -23,23 +23,15 @@ public readonly struct Option<T> :
     public static bool operator true(Option<T> option) => option._isSome;
     public static bool operator false(Option<T> option) => !option._isSome;
 
-    [OverloadResolutionPriority(50)]
     public static bool operator ==(Option<T> left, Option<T> right) => left.Equals(right);
-    
-    [OverloadResolutionPriority(50)]
     public static bool operator !=(Option<T> left, Option<T> right) => !left.Equals(right);
-    
-    
+
+
     public static Option<T> Some(T value) => new Option<T>(value);
     public static Option<T> None() => default;
 
     internal readonly bool _isSome;
     internal readonly T? _value;
-
-    public Option()
-    {
-        this = default;
-    }
 
     public Option(Option.None _)
     {
@@ -157,6 +149,9 @@ public readonly struct Option<T> :
     }
 
     public R Match<R>(Func<T, R> onSome, Func<R> onNone)
+#if NET9_0_OR_GREATER
+        where R : allows ref struct
+#endif
     {
         if (_isSome)
         {
@@ -171,6 +166,9 @@ public readonly struct Option<T> :
     }
 
     public R Match<R>(Func<T, R> onSome, Func<Option.None, R> onNone)
+#if NET9_0_OR_GREATER
+        where R : allows ref struct
+#endif
     {
         if (_isSome)
         {

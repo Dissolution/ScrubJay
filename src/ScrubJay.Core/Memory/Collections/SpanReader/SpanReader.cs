@@ -1,7 +1,12 @@
-//using ScrubJay.Polyfills.Text;
-//using ScrubJay.Reflection.Lightweight;
+//using System.Reflection.Metadata;
+//using ScrubJay.Text;
 //
-//namespace ScrubJay.Memory;
+//namespace ScrubJay.Memory.Collections.SpanReader;
+//
+//
+namespace ScrubJay.Memory.Collections.SpanReader;
+
+
 //
 //[PublicAPI]
 //[DebuggerDisplay("{Display,nq}")]
@@ -9,7 +14,6 @@
 //public ref partial struct SpanReader<T>
 //{
 //    internal readonly ReadOnlySpan<T> _span;
-//    internal readonly int _spanLength;
 //    internal int _position;
 //
 //    public int Position
@@ -18,33 +22,25 @@
 //        set => TrySetPosition(value);
 //    }
 //
-//    public readonly bool IsCompleted => _position >= _spanLength;
+//    public readonly bool IsCompleted => _position >= _span.Length;
 //
-//    public readonly int RemainingLength => _spanLength - _position;
+//    public readonly int RemainingLength => _span.Length - _position;
 //
-//    public readonly ReadOnlySpan<T> Previous => _span[.._position];
+//    public readonly ReadOnlySpan<T> ReadSpan => _span[.._position];
 //
-//    public readonly ReadOnlySpan<T> Next => _span[_position..];
+//    public readonly ReadOnlySpan<T> RemainingSpan => _span[_position..];
 //
 //    public SpanReader(ReadOnlySpan<T> span)
 //    {
 //        _span = span;
-//        _spanLength = span.Length;
 //        _position = 0;
-//    }
-//
-//    internal void Deconstruct(out ReadOnlySpan<T> span, out int spanLength, out int position)
-//    {
-//        span = _span;
-//        spanLength = _spanLength;
-//        position = _position;
 //    }
 //
 //    private readonly InvalidOperationException GetMoveException(
 //        string methodName,
 //        int count)
 //    {
-//        using InterpolatedText message = $"SpanReader<{TypeName.For<T>()}> cannot {methodName} {count} items: ";
+//        using Interpolator message = $"SpanReader<{TypeAlias.For<T>()}> cannot {methodName} {count} items: ";
 //        int remains = RemainingLength;
 //        if (remains == 0)
 //        {
@@ -76,17 +72,6 @@
 //            return true;
 //        }
 //        return false;
-//    }
-//
-//    public bool TrySetPosition(SeekOrigin index)
-//    {
-//        return index switch
-//        {
-//            SeekOrigin.Begin => TrySetPosition(0),
-//            SeekOrigin.Current => true,
-//            SeekOrigin.End => TrySetPosition(_spanLength - 1),
-//            _ => false,
-//        };
 //    }
 //
 //    /// <summary>

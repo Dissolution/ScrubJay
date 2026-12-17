@@ -51,8 +51,6 @@
 
     <!-- Aliases -->
     <Using Include="System.ReadOnlySpan&lt;System.Char&gt;" Alias="text"/>
-    <Using Include="System.ReadOnlySpan&lt;System.Byte&gt;" Alias="bytesview"/>
-    <Using Include="System.Span&lt;System.Byte&gt;" Alias="bytes"/>
     <Using Include="System.Diagnostics.CodeAnalysis.NotNullAttribute" Alias="NotNullAttribute"/>
   </ItemGroup>
 </Project>
