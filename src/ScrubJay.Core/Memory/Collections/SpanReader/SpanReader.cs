@@ -1,12 +1,5 @@
-//using System.Reflection.Metadata;
-//using ScrubJay.Text;
 //
 //namespace ScrubJay.Memory.Collections.SpanReader;
-//
-//
-namespace ScrubJay.Memory.Collections.SpanReader;
-
-
 //
 //[PublicAPI]
 //[DebuggerDisplay("{Display,nq}")]

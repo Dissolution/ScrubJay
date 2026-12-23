@@ -13,9 +13,12 @@ public readonly record struct ResultAwaiter<T> : ICriticalNotifyCompletion, INot
         Result = result;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void OnCompleted(Action? continuation) => continuation?.Invoke();
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void UnsafeOnCompleted(Action? continuation) => continuation?.Invoke();
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public T GetResult() => Result.OkOrThrow();
 }

@@ -1,4 +1,3 @@
-using System.Buffers;
 using ScrubJay.Text;
 
 namespace ScrubJay.Memory.Collections.SpanWriter;

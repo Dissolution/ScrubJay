@@ -360,11 +360,11 @@ public readonly struct Result<T, E> :
 
     public IEnumerable<T> ToEnumerable() => this;
 
-    IEnumerator IEnumerable.GetEnumerator() => OptionIterable.Create(this);
+    IEnumerator IEnumerable.GetEnumerator() => _isOk ? new OptionEnumerator<T>(_value!) : new OptionEnumerator<T>();
 
-    IEnumerator<T> IEnumerable<T>.GetEnumerator() => OptionIterable.Create(this);
+    IEnumerator<T> IEnumerable<T>.GetEnumerator() => _isOk ? new OptionEnumerator<T>(_value!) : new OptionEnumerator<T>();
 
-    public RefOptionIterable<T> GetEnumerator() => RefOptionIterable.Create(this);
+    public ArsOptionEnumerator<T> GetEnumerator() => _isOk ? new ArsOptionEnumerator<T>(_value!) : default;
 
 #endregion
 

@@ -4,7 +4,6 @@
 
 using System.Globalization;
 using ScrubJay.Text.Building;
-using ScrubJay.Text.Splitting;
 
 namespace ScrubJay.Text;
 

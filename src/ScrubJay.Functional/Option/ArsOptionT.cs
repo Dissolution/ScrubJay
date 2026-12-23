@@ -1,5 +1,4 @@
 ﻿#pragma warning disable CA1716 // Identifiers should not match keywords
-#pragma warning disable CA1066
 
 using System.ComponentModel;
 using ScrubJay.Generics;
@@ -10,35 +9,40 @@ namespace ScrubJay.Functional;
 [DebuggerDisplay("{Display,nq}")]
 [Union]
 [StructLayout(LayoutKind.Auto)]
-public readonly struct Option<T> :
-    IEqualityOperators<Option<T>, Option<T>, bool>,
-    IEquatable<Option<T>>,
-    IEnumerable<T>
+public readonly ref struct ArsOption<T> :
+    // IEqualityOperators<RefOption<T>, RefOption<T>, bool>,
+    IEquatable<ArsOption<T>>
+// IEnumerable<T>
+    where T : allows ref struct
 {
-    public static implicit operator bool(Option<T> option) => option._isSome;
+    public static implicit operator bool(in ArsOption<T> option) => option._isSome;
 
-    public static implicit operator Option<T>(Option.None _) => default;
-    public static implicit operator Option<T>(T value) => new(value);
+    public static implicit operator ArsOption<T>(Option.None _) => default;
+    public static implicit operator ArsOption<T>(T value) => new(value);
 
-    public static bool operator true(Option<T> option) => option._isSome;
-    public static bool operator false(Option<T> option) => !option._isSome;
+    public static bool operator true(in ArsOption<T> option) => option._isSome;
+    public static bool operator false(in ArsOption<T> option) => !option._isSome;
 
-    public static bool operator ==(Option<T> left, Option<T> right) => left.Equals(right);
-    public static bool operator !=(Option<T> left, Option<T> right) => !left.Equals(right);
+    public static bool operator ==(ArsOption<T> left, ArsOption<T> right) => left.Equals(right);
+    public static bool operator !=(ArsOption<T> left, ArsOption<T> right) => !left.Equals(right);
 
 
-    public static Option<T> Some(T value) => new Option<T>(value);
-    public static Option<T> None() => default;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ArsOption<T> Some(T value) => new(value);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ArsOption<T> None() => default;
+
 
     internal readonly bool _isSome;
     internal readonly T? _value;
 
-    public Option(Option.None _)
+    public ArsOption(Option.None _)
     {
         this = default;
     }
 
-    public Option(T some)
+    public ArsOption(T some)
     {
         _isSome = true;
         _value = some;
@@ -48,10 +52,21 @@ public readonly struct Option<T> :
 #region union
 
     [DebuggerHidden, EditorBrowsable(EditorBrowsableState.Never)]
-    public bool HasValue => _isSome && _value is not null;
+    public bool HasValue => _isSome && _value is not null && Anything.CanBox(_value);
 
     [DebuggerHidden, EditorBrowsable(EditorBrowsableState.Never)]
-    public object? Value => _isSome ? _value : default(Option.None);
+    public object? Value
+    {
+        get
+        {
+            if (_isSome)
+            {
+                return Anything.BoxedOrDefault(_value);
+            }
+
+            return default(Option.None);
+        }
+    }
 
     [DebuggerHidden, EditorBrowsable(EditorBrowsableState.Never)]
     public bool TryGetValue([NotNullWhen(true)] out T? value)
@@ -61,6 +76,7 @@ public readonly struct Option<T> :
             value = _value;
             return true;
         }
+
         value = default;
         return false;
     }
@@ -182,7 +198,10 @@ public readonly struct Option<T> :
         }
     }
 
-    public Option<R> Match<R>(Func<T, Option<R>>? onSome, Func<Option<R>>? onNone)
+    public ArsOption<R> Match<R>(Func<T, ArsOption<R>>? onSome, Func<ArsOption<R>>? onNone)
+#if NET9_0_OR_GREATER
+        where R : allows ref struct
+#endif
     {
         if (_isSome)
         {
@@ -198,7 +217,10 @@ public readonly struct Option<T> :
         return default;
     }
 
-    public Option<R> Match<R>(Func<T, Option<R>>? onSome, Func<Option.None, Option<R>>? onNone)
+    public ArsOption<R> Match<R>(Func<T, ArsOption<R>>? onSome, Func<Option.None, ArsOption<R>>? onNone)
+#if NET9_0_OR_GREATER
+        where R : allows ref struct
+#endif
     {
         if (_isSome)
         {
@@ -218,7 +240,7 @@ public readonly struct Option<T> :
 
 #region Logic
 
-    public Option<T> Or(Option<T> other)
+    public ArsOption<T> Or(ArsOption<T> other)
     {
         if (_isSome)
         {
@@ -230,7 +252,7 @@ public readonly struct Option<T> :
         }
     }
 
-    public Option<T> Xor(Option<T> other)
+    public ArsOption<T> Xor(ArsOption<T> other)
     {
         if (_isSome && !other._isSome)
         {
@@ -246,16 +268,16 @@ public readonly struct Option<T> :
 
     // https://learn.microsoft.com/en-us/dotnet/csharp/linq/standard-query-operators/
 
-    public Option<N> OfType<N>()
+    public ArsOption<N> OfType<N>()
+        where N : allows ref struct
     {
-        if (_isSome && _value is N newValue)
-        {
-            return newValue;
-        }
+        if (_isSome && Anything.Is<T, N>(_value!, out var converted))
+            return converted;
+
         return default;
     }
 
-    public Option<T> Where(Func<T, bool> predicate)
+    public ArsOption<T> Where(Func<T, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(predicate);
         if (_isSome && predicate(_value!))
@@ -265,7 +287,8 @@ public readonly struct Option<T> :
         return default;
     }
 
-    public Option<N> Select<N>(Func<T, N> selector)
+    public ArsOption<N> Select<N>(Func<T, N> selector)
+        where N : allows ref struct
     {
         ArgumentNullException.ThrowIfNull(selector);
         if (_isSome)
@@ -275,7 +298,8 @@ public readonly struct Option<T> :
         return default;
     }
 
-    public Option<N> SelectMany<N>(Func<T, Option<N>> selector)
+    public ArsOption<N> SelectMany<N>(Func<T, ArsOption<N>> selector)
+        where N : allows ref struct
     {
         ArgumentNullException.ThrowIfNull(selector);
         if (_isSome)
@@ -285,9 +309,11 @@ public readonly struct Option<T> :
         return default;
     }
 
-    public Option<R> SelectMany<K, R>(
-        Func<T, Option<K>> selector,
+    public ArsOption<R> SelectMany<K, R>(
+        Func<T, ArsOption<K>> selector,
         Func<T, K, R> projector)
+        where K : allows ref struct
+        where R : allows ref struct
     {
         if (_isSome)
         {
@@ -315,44 +341,49 @@ public readonly struct Option<T> :
 
     public bool Contains(T? value)
     {
-        return _isSome && EqualityComparer<T>.Default.Equals(_value, value);
+        return _isSome && Anything.Equals(_value, value);
     }
 
     public bool Contains(T? value, IEqualityComparer<T>? comparer)
     {
-        return _isSome && (comparer ?? EqualityComparer<T>.Default).Equals(_value, value);
+        if (_isSome)
+        {
+            if (comparer is not null)
+            {
+                return comparer.Equals(_value, value);
+            }
+            return Anything.Equals(_value, value);
+        }
+
+        return false;
     }
 
-    public IEnumerable<T> ToEnumerable() => OptionIterable.Create(this);
-
-    IEnumerator IEnumerable.GetEnumerator() => OptionIterable.Create(this);
-
-    IEnumerator<T> IEnumerable<T>.GetEnumerator() => OptionIterable.Create(this);
-
-    public RefOptionIterable<T> GetEnumerator() => RefOptionIterable.Create(this);
+    public ArsOptionEnumerator<T> GetEnumerator() => _isSome ? new ArsOptionEnumerator<T>(_value!) : default;
 
 #endregion
 
 
 #region Relation
 
-    public bool Equals(Option<T> other)
+    public bool Equals(ArsOption<T> other)
     {
         if (_isSome)
         {
-            return other._isSome && EqualityComparer<T>.Default.Equals(_value, other._value);
+            return other._isSome && Anything.Equals<T>(_value, other._value);
         }
-        return !other._isSome;
+        else
+        {
+            return !other._isSome;
+        }
     }
 
-    public override bool Equals([NotNullWhen(true)] object? obj)
-        => obj is Option<T> other && Equals(other);
+    public override bool Equals([NotNullWhen(true)] object? obj) => false;
 
     public override int GetHashCode()
     {
         if (_isSome)
         {
-            return HashCode.Combine(_value);
+            return Anything.GetHashCode(_value);
         }
         else
         {
@@ -368,11 +399,11 @@ public readonly struct Option<T> :
     {
         if (_isSome)
         {
-            return $"Option<{typeof(T).Alias}>.Some({_value})";
+            return $"{typeof(ArsOption<T>).Alias}.Some({Anything.ToString(_value)})";
         }
         else
         {
-            return $"Option<{typeof(T).Alias}>.None";
+            return $"{typeof(ArsOption<T>).Alias}.Some";
         }
     }
 
@@ -380,7 +411,7 @@ public readonly struct Option<T> :
     {
         if (_isSome)
         {
-            return $"Ok({_value})";
+            return $"Some({Anything.ToString(_value)})";
         }
         else
         {

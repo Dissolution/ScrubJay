@@ -1,4 +1,5 @@
 ﻿#pragma warning disable CA1716 // Identifiers should not match keywords
+#pragma warning disable CA1066
 
 using System.ComponentModel;
 using ScrubJay.Generics;
@@ -6,40 +7,42 @@ using ScrubJay.Generics;
 namespace ScrubJay.Functional;
 
 [PublicAPI]
-[DebuggerDisplay("{ToDebug,nq}")]
+[DebuggerDisplay("{Display,nq}")]
 [Union]
 [StructLayout(LayoutKind.Auto)]
-public readonly ref struct RefOption<T> :
-    // IEqualityOperators<RefOption<T>, RefOption<T>, bool>,
-    IEquatable<RefOption<T>>
-// IEnumerable<T>
-    where T : allows ref struct
+public readonly struct Option<T> :
+    IEqualityOperators<Option<T>, Option<T>, bool>,
+    IEquatable<Option<T>>,
+    IEnumerable<T>
 {
-    public static implicit operator bool(in RefOption<T> option) => option._isSome;
+    public static implicit operator bool(in Option<T> option) => option._isSome;
 
-    public static implicit operator RefOption<T>(Option.None _) => default;
-    public static implicit operator RefOption<T>(T value) => new(value);
+    public static implicit operator Option<T>(Option.None _) => default;
+    public static implicit operator Option<T>(T value) => new(value);
 
-    public static bool operator true(RefOption<T> option) => option._isSome;
-    public static bool operator false(RefOption<T> option) => !option._isSome;
+    public static bool operator true(in Option<T> option) => option._isSome;
+    public static bool operator false(in Option<T> option) => !option._isSome;
 
-    public static bool operator ==(RefOption<T> left, RefOption<T> right) => left.Equals(right);
-    public static bool operator !=(RefOption<T> left, RefOption<T> right) => !left.Equals(right);
+    public static bool operator ==(Option<T> left, Option<T> right) => left.Equals(right);
+    public static bool operator !=(Option<T> left, Option<T> right) => !left.Equals(right);
 
 
-    public static RefOption<T> Some(T value) => new RefOption<T>(value);
-    public static RefOption<T> None() => default;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Option<T> Some(T value) => new(value);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Option<T> None() => default;
+
 
     internal readonly bool _isSome;
     internal readonly T? _value;
 
-    public RefOption(Option.None _)
+    public Option(Option.None _)
     {
-        _isSome = false;
-        _value = default;
+        this = default;
     }
 
-    public RefOption(T some)
+    public Option(T some)
     {
         _isSome = true;
         _value = some;
@@ -49,21 +52,10 @@ public readonly ref struct RefOption<T> :
 #region union
 
     [DebuggerHidden, EditorBrowsable(EditorBrowsableState.Never)]
-    public bool HasValue => _isSome && _value is not null && Anything.CanBox(_value);
+    public bool HasValue => _isSome && _value is not null;
 
     [DebuggerHidden, EditorBrowsable(EditorBrowsableState.Never)]
-    public object? Value
-    {
-        get
-        {
-            if (_isSome)
-            {
-                return Anything.BoxedOrDefault(_value);
-            }
-
-            return default(Option.None);
-        }
-    }
+    public object? Value => _isSome ? _value : default(Option.None);
 
     [DebuggerHidden, EditorBrowsable(EditorBrowsableState.Never)]
     public bool TryGetValue([NotNullWhen(true)] out T? value)
@@ -73,6 +65,7 @@ public readonly ref struct RefOption<T> :
             value = _value;
             return true;
         }
+
         value = default;
         return false;
     }
@@ -115,7 +108,7 @@ public readonly ref struct RefOption<T> :
     {
         if (_isSome)
             return _value!;
-        throw new InvalidOperationException($"{ToDebug()} is not Some");
+        throw new InvalidOperationException($"{Display()} is not Some");
     }
 
 #endregion
@@ -194,10 +187,7 @@ public readonly ref struct RefOption<T> :
         }
     }
 
-    public RefOption<R> Match<R>(Func<T, RefOption<R>>? onSome, Func<RefOption<R>>? onNone)
-#if NET9_0_OR_GREATER
-        where R : allows ref struct
-#endif
+    public Option<R> Match<R>(Func<T, Option<R>>? onSome, Func<Option<R>>? onNone)
     {
         if (_isSome)
         {
@@ -213,10 +203,7 @@ public readonly ref struct RefOption<T> :
         return default;
     }
 
-    public RefOption<R> Match<R>(Func<T, RefOption<R>>? onSome, Func<Option.None, RefOption<R>>? onNone)
-#if NET9_0_OR_GREATER
-        where R : allows ref struct
-#endif
+    public Option<R> Match<R>(Func<T, Option<R>>? onSome, Func<Option.None, Option<R>>? onNone)
     {
         if (_isSome)
         {
@@ -236,7 +223,7 @@ public readonly ref struct RefOption<T> :
 
 #region Logic
 
-    public RefOption<T> Or(RefOption<T> other)
+    public Option<T> Or(Option<T> other)
     {
         if (_isSome)
         {
@@ -248,7 +235,7 @@ public readonly ref struct RefOption<T> :
         }
     }
 
-    public RefOption<T> Xor(RefOption<T> other)
+    public Option<T> Xor(Option<T> other)
     {
         if (_isSome && !other._isSome)
         {
@@ -264,16 +251,16 @@ public readonly ref struct RefOption<T> :
 
     // https://learn.microsoft.com/en-us/dotnet/csharp/linq/standard-query-operators/
 
-    public RefOption<N> OfType<N>()
-        where N : allows ref struct
+    public Option<N> OfType<N>()
     {
-        if (_isSome && Anything.Is<T, N>(_value!, out var converted))
-            return converted;
-
+        if (_isSome && _value is N newValue)
+        {
+            return newValue;
+        }
         return default;
     }
 
-    public RefOption<T> Where(Func<T, bool> predicate)
+    public Option<T> Where(Func<T, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(predicate);
         if (_isSome && predicate(_value!))
@@ -283,8 +270,7 @@ public readonly ref struct RefOption<T> :
         return default;
     }
 
-    public RefOption<N> Select<N>(Func<T, N> selector)
-        where N : allows ref struct
+    public Option<N> Select<N>(Func<T, N> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
         if (_isSome)
@@ -294,8 +280,7 @@ public readonly ref struct RefOption<T> :
         return default;
     }
 
-    public RefOption<N> SelectMany<N>(Func<T, RefOption<N>> selector)
-        where N : allows ref struct
+    public Option<N> SelectMany<N>(Func<T, Option<N>> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
         if (_isSome)
@@ -305,11 +290,9 @@ public readonly ref struct RefOption<T> :
         return default;
     }
 
-    public RefOption<R> SelectMany<K, R>(
-        Func<T, RefOption<K>> selector,
+    public Option<R> SelectMany<K, R>(
+        Func<T, Option<K>> selector,
         Func<T, K, R> projector)
-        where K : allows ref struct
-        where R : allows ref struct
     {
         if (_isSome)
         {
@@ -337,42 +320,44 @@ public readonly ref struct RefOption<T> :
 
     public bool Contains(T? value)
     {
-        //return _isSome && EqualityComparer<T>.Default.Equals(_value, value);
-        throw new NotImplementedException();
+        return _isSome && EqualityComparer<T>.Default.Equals(_value, value);
     }
 
     public bool Contains(T? value, IEqualityComparer<T>? comparer)
     {
-        //return _isSome && (comparer ?? EqualityComparer<T>.Default).Equals(_value, value);
-        throw new NotImplementedException();
+        return _isSome && (comparer ?? EqualityComparer<T>.Default).Equals(_value, value);
     }
 
-    public RefOptionIterable<T> GetEnumerator() => RefOptionIterable.Create(this);
+    public IEnumerable<T> ToEnumerable() => _isSome ? new OptionEnumerator<T>(_value!) : new OptionEnumerator<T>();
+
+    IEnumerator IEnumerable.GetEnumerator() => _isSome ? new OptionEnumerator<T>(_value!) : new OptionEnumerator<T>();
+
+    IEnumerator<T> IEnumerable<T>.GetEnumerator() => _isSome ? new OptionEnumerator<T>(_value!) : new OptionEnumerator<T>();
+
+    public ArsOptionEnumerator<T> GetEnumerator() => _isSome ? new ArsOptionEnumerator<T>(_value!) : default;
 
 #endregion
 
 
 #region Relation
 
-    public bool Equals(RefOption<T> other)
+    public bool Equals(Option<T> other)
     {
         if (_isSome)
         {
-            return other._isSome && Anything.Equals<T>(_value, other._value);
+            return other._isSome && EqualityComparer<T>.Default.Equals(_value, other._value);
         }
-        else
-        {
-            return !other._isSome;
-        }
+        return !other._isSome;
     }
 
-    public override bool Equals([NotNullWhen(true)] object? obj) => false;
+    public override bool Equals([NotNullWhen(true)] object? obj)
+        => obj is Option<T> other && Equals(other);
 
     public override int GetHashCode()
     {
         if (_isSome)
         {
-            return Anything.GetHashCode(_value);
+            return HashCode.Combine(_value);
         }
         else
         {
@@ -384,15 +369,15 @@ public readonly ref struct RefOption<T> :
 
 #region Display
 
-    internal string ToDebug()
+    public string Display()
     {
         if (_isSome)
         {
-            return $"RefOption<{typeof(T).Alias}>.Some({Anything.ToString(_value)})";
+            return $"{typeof(Option<T>).Alias}.Some({_value})";
         }
         else
         {
-            return $"RefOption<{typeof(T).Alias}>.None";
+            return $"{typeof(Option<T>).Alias}.None";
         }
     }
 
@@ -400,11 +385,11 @@ public readonly ref struct RefOption<T> :
     {
         if (_isSome)
         {
-            return $"Ok({Anything.ToString(_value)})";
+            return $"Some({_value})";
         }
         else
         {
-            return nameof(None);
+            return nameof(Option.None);
         }
     }
 

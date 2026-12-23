@@ -1,4 +1,4 @@
-﻿namespace ScrubJay.Memory;
+﻿namespace ScrubJay.Memory.Extensions;
 
 [PublicAPI]
 public static class SpanExtensions
