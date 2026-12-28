@@ -51,5 +51,23 @@ public static class SpanExtensions
 
             return default;
         }
+
+        public Span<T> Slice(Index start)
+        {
+            int offset = start.GetOffset(span.Length);
+            return span.Slice(offset);
+        }
+        
+        public Span<T> Slice(Index start, int length)
+        {
+            int offset = start.GetOffset(span.Length);
+            return span.Slice(offset, length);
+        }
+        
+        public Span<T> Slice(Range range)
+        {
+            var (offset, length) = range.GetOffsetAndLength(span.Length);
+            return span.Slice(offset, length);
+        }
     }
 }

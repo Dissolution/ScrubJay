@@ -1,3 +1,4 @@
+using ScrubJay.Delegates;
 using ScrubJay.Enums;
 
 namespace ScrubJay.Text.Building;
@@ -6,7 +7,7 @@ namespace ScrubJay.Text.Building;
 public abstract class FluentTextBuilder<B> : TextWriter
     where B : FluentTextBuilder<B>, new()
 {
-    public static B New
+    public static B Rent
     {
         [MustDisposeResource]
         get => new();
@@ -61,6 +62,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
 #region Append
 
     [OverloadResolutionPriority(100)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public virtual B Append(char ch)
     {
         Write(ch);
@@ -68,41 +70,65 @@ public abstract class FluentTextBuilder<B> : TextWriter
     }
 
     [OverloadResolutionPriority(90)]
-    public virtual B Append(string? str)
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
+    public virtual B Append(
+        [HandlesResourceDisposal] [InterpolatedStringHandlerArgument("")]
+#pragma warning disable IDE0060
+        ref InterpolatedTextWriter interpolatedText)
+#pragma warning restore IDE0060
     {
-        Write(str);
+        Write(ref interpolatedText);
         return Self;
     }
 
     [OverloadResolutionPriority(80)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public virtual B Append(scoped text txt)
     {
         Write(txt);
         return Self;
     }
 
+    [OverloadResolutionPriority(70)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
+    public virtual B Append(string? str)
+    {
+        Write(str);
+        return Self;
+    }
 
-//
-//
-//   
-//    public virtual B Append(
-//        [InterpolatedStringHandlerArgument("")]
-//        ref InterpolatedTextBuilder<B> interpolatedTextBuilder)
-//    {
-//        // As soon as we've gotten here, the interpolation has occurred
-//        return _builder;
-//    }
+    [OverloadResolutionPriority(50)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
+    public virtual B Append<T>(T? value)
+    {
+        Write<T>(value);
+        return Self;
+    }
+
+#if NET9_0_OR_GREATER
+    [OverloadResolutionPriority(49)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
+    public virtual B Append<T>(T? value, Constrain.AllowsRefStruct<T> _ = default)
+        where T : allows ref struct
+    {
+        Write<T>(value, _);
+        return Self;
+    }
+#endif
 
 
 #region AppendLine
 
     [OverloadResolutionPriority(100)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B AppendLine(char ch) => Append(ch).NewLine();
 
     [OverloadResolutionPriority(90)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B AppendLine(string? str) => Append(str).NewLine();
 
     [OverloadResolutionPriority(80)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B AppendLine(scoped text text) => Append(text).NewLine();
 
 #endregion
@@ -112,6 +138,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
 #region Format
 
     [OverloadResolutionPriority(100)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public virtual B Format<SF>(SF? spanFormattable,
         text format = default,
         IFormatProvider? provider = default,
@@ -138,6 +165,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
     }
 
     [OverloadResolutionPriority(90)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public virtual B Format<F>(F? formattable,
         string? format = default,
         IFormatProvider? provider = default,
@@ -158,6 +186,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
     }
 
     [OverloadResolutionPriority(50)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public virtual B Format<T>(T? value,
         string? format = default,
         IFormatProvider? provider = default)
@@ -198,6 +227,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
 
 #if NET9_0_OR_GREATER
     [OverloadResolutionPriority(30)]
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Format<T>(T? value,
         string? format = default,
         IFormatProvider? provider = default,
@@ -215,6 +245,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
 
 #region Repeat
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Repeat(int count, char ch)
     {
         if (count > 0)
@@ -227,6 +258,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Repeat(int count, string? str)
     {
         if (count > 0 && !string.IsNullOrEmpty(str))
@@ -249,6 +281,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Repeat(int count, scoped text txt)
     {
         if (count <= 0)
@@ -273,6 +306,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Repeat<T>(int count, T? value)
     {
         if (count <= 0 || value is null)
@@ -303,6 +337,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Repeat<T>(int count, T value, Action<B, T>? valueBuild)
     {
         if (count <= 0 || valueBuild is null)
@@ -316,6 +351,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Repeat(int count, Action<B>? build)
     {
         if (count <= 0 || build is null)
@@ -426,6 +462,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         _position += width;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Align(
         scoped text txt,
         int width,
@@ -472,13 +509,14 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
-
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Align(
         char ch,
         int width,
         AlignOptions options = default)
         => Align(ch.AsSpan(), width, options);
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Align(
         string? str,
         int width,
@@ -590,51 +628,61 @@ public abstract class FluentTextBuilder<B> : TextWriter
 
 #region Insertion
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Insert(int index, char ch)
     {
         throw Ex.NotImplemented();
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Insert(Index index, char ch)
     {
         throw Ex.NotImplemented();
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Insert(int index, scoped text txt)
     {
         throw Ex.NotImplemented();
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Insert(Index index, scoped text txt)
     {
         throw Ex.NotImplemented();
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Insert(int index, string? str)
     {
         throw Ex.NotImplemented();
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Insert(Index index, string? str)
     {
         throw Ex.NotImplemented();
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Insert<T>(int index, T? value)
     {
         throw Ex.NotImplemented();
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Insert<T>(Index index, T? value)
     {
         throw Ex.NotImplemented();
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Insert(int index, Action<B>? build)
     {
         throw Ex.NotImplemented();
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Insert(Index index, Action<B>? build)
     {
         throw Ex.NotImplemented();
@@ -648,6 +696,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
 
 #region Enumeration
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Enumerate<T>(scoped ReadOnlySpan<T> values, Action<B, T>? itemBuild)
     {
         if (itemBuild is not null)
@@ -661,6 +710,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Enumerate<T>(T[]? values, Action<B, T>? itemBuild)
     {
         if (values is not null && itemBuild is not null)
@@ -674,6 +724,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Enumerate<T>(IEnumerable<T>? values, Action<B, T>? itemBuild)
     {
         if (values is not null && itemBuild is not null)
@@ -691,6 +742,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
 
 #region ReadOnlySpan<T> values
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(char delimiter, scoped ReadOnlySpan<T> values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values.IsEmpty)
@@ -707,6 +759,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(string? delimiter, scoped ReadOnlySpan<T> values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values.IsEmpty)
@@ -725,6 +778,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(scoped text delimiter, scoped ReadOnlySpan<T> values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values.IsEmpty)
@@ -743,6 +797,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(Action<B>? delimit, scoped ReadOnlySpan<T> values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values.IsEmpty)
@@ -765,6 +820,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
 
 #region T[]? values
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(char delimiter, T[]? values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values is null)
@@ -784,6 +840,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(string? delimiter, T[]? values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values is null)
@@ -805,6 +862,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(scoped text delimiter, T[]? values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values is null)
@@ -826,6 +884,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(Action<B>? delimit, T[]? values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values is null)
@@ -852,6 +911,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
 
 #region IEnumerable<T>? values
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(char delimiter, IEnumerable<T>? values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values is null)
@@ -871,7 +931,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
-
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(string? delimiter, IEnumerable<T>? values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values is null)
@@ -893,6 +953,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(scoped text delimiter, IEnumerable<T>? values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values is null)
@@ -914,6 +975,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Delimit<T>(Action<B>? delimit, IEnumerable<T>? values, Action<B, T>? itemBuild)
     {
         if (itemBuild is null || values is null)
@@ -1034,19 +1096,21 @@ public abstract class FluentTextBuilder<B> : TextWriter
 
 #endregion
 
-
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Clear()
     {
         _position = 0;
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Invoke(Action<B>? build)
     {
         build?.Invoke(Self);
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B Invoke<R>(Func<B, R>? build)
     {
         if (build is not null)
@@ -1056,6 +1120,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B If(bool condition, Action<B>? trueBuild, Action<B>? falseBuild = null)
     {
         if (condition)
@@ -1086,7 +1151,7 @@ public abstract class FluentTextBuilder<B> : TextWriter
         return Self;
     }
 
-
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
     public B If<S>(S state, Func<S, bool>? predicate, Action<B, S>? trueBuild, Action<B, S>? falseBuild = null)
 #if NET9_0_OR_GREATER
         where S : allows ref struct
@@ -1102,6 +1167,36 @@ public abstract class FluentTextBuilder<B> : TextWriter
             {
                 falseBuild?.Invoke(Self, state);
             }
+        }
+
+        return Self;
+    }
+
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
+    public B IfNotNull<S>([AllowNull] S? state, Action<B, S>? notNullBuild, Action<B>? nullBuild = null)
+    {
+        if (state is not null)
+        {
+            notNullBuild?.Invoke(Self, state);
+        }
+        else
+        {
+            nullBuild?.Invoke(Self);
+        }
+
+        return Self;
+    }
+
+    [MustUseReturnValue(IsFluentBuilderMethod = true)]
+    public B IfNotEmpty<T>(scoped ReadOnlySpan<T> span, Action<B, ReadOnlySpan<T>>? notEmptyBuild, Action<B>? emptyBuild = null)
+    {
+        if (span.IsEmpty)
+        {
+            emptyBuild?.Invoke(Self);
+        }
+        else
+        {
+            notEmptyBuild?.Invoke(Self, span);
         }
 
         return Self;

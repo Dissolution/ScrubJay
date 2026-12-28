@@ -14,7 +14,7 @@ public static class EnumerableExtensions
                     return list[0];
                 }
 
-                throw Ex.InvalidOperation($"Attempt to get One item failed: There are {list.Count} items available.");
+                throw Ex.Operation($"Attempt to get One item failed: There are {list.Count} items available.");
             }
             else if (enumerable.TryGetNonEnumeratedCount(out var count))
             {
@@ -25,16 +25,16 @@ public static class EnumerableExtensions
                     return e.Current;
                 }
 
-                throw Ex.InvalidOperation($"Attempt to get One item failed: There are {count} items available.");
+                throw Ex.Operation($"Attempt to get One item failed: There are {count} items available.");
             }
             else
             {
                 using var e = enumerable.GetEnumerator();
                 if (!e.MoveNext())
-                    throw Ex.InvalidOperation("Attempt to get One item failed: There are 0 items available.");
+                    throw Ex.Operation("Attempt to get One item failed: There are 0 items available.");
                 var one = e.Current;
                 if (e.MoveNext())
-                    throw Ex.InvalidOperation("Attempt to get One item failed: There is more than 1 item available.");
+                    throw Ex.Operation("Attempt to get One item failed: There is more than 1 item available.");
                 return one;
             }
         }

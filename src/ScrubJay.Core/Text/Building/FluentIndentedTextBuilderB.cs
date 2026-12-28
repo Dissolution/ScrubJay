@@ -153,7 +153,7 @@ public abstract class FluentIndentedTextBuilder<B> : FluentTextBuilder<B>
     public virtual B Dedent()
     {
         if (_currentIndent <= 0)
-            throw Ex.InvalidOperation();
+            throw Ex.Operation();
         _currentIndent--;
         if (_currentIndent == 0)
             _pendingIndent = false;

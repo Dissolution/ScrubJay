@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace ScrubJay.Extensions;
 
 [PublicAPI]
@@ -35,5 +37,18 @@ public static class NumberExtensions
         public static N Round<F>(F fp, int digits, MidpointRounding rounding)
             where F : IFloatingPoint<F>
             => N.CreateChecked(F.Round(fp, digits, rounding));
+    }
+    
+    extension(NumberStyles)
+    {
+        public static NumberStyles Default<N>()
+            where N : INumberBase<N>
+        {
+            if (typeof(N).IsAssignableTo(typeof(IBinaryInteger<>)))
+                return NumberStyles.Integer;
+            if (typeof(N).IsAssignableTo(typeof(IFloatingPoint<>)))
+                return NumberStyles.AllowThousands | NumberStyles.Float;
+            return NumberStyles.Number;
+        }
     }
 }

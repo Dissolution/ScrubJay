@@ -181,5 +181,5 @@ public ref partial struct SpanWriter<T>
         return ToString();
     }
 
-    public override readonly string ToString() => $"[0, …, {_position}, …, {_span.Length})";
+    public readonly override string ToString() => $"[0, …, {_position}, …, {_span.Length})";
 }

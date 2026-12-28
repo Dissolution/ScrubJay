@@ -131,7 +131,7 @@ public readonly struct Bounds<T> :
 
     public override string ToString()
     {
-        using var builder = TextBuilder.New;
+        using var builder = TextBuilder.Rent;
 
         if (HasMinimum)
         {

@@ -17,7 +17,7 @@ public readonly struct Option<T> :
 {
     public static implicit operator bool(in Option<T> option) => option._isSome;
 
-    public static implicit operator Option<T>(Option.None _) => default;
+    public static implicit operator Option<T>(None _) => default;
     public static implicit operator Option<T>(T value) => new(value);
 
     public static bool operator true(in Option<T> option) => option._isSome;
@@ -37,7 +37,7 @@ public readonly struct Option<T> :
     internal readonly bool _isSome;
     internal readonly T? _value;
 
-    public Option(Option.None _)
+    public Option(None _)
     {
         this = default;
     }
@@ -55,7 +55,7 @@ public readonly struct Option<T> :
     public bool HasValue => _isSome && _value is not null;
 
     [DebuggerHidden, EditorBrowsable(EditorBrowsableState.Never)]
-    public object? Value => _isSome ? _value : default(Option.None);
+    public object? Value => _isSome ? _value : default(None);
 
     [DebuggerHidden, EditorBrowsable(EditorBrowsableState.Never)]
     public bool TryGetValue([NotNullWhen(true)] out T? value)
@@ -71,7 +71,7 @@ public readonly struct Option<T> :
     }
 
     [DebuggerHidden, EditorBrowsable(EditorBrowsableState.Never)]
-    public bool TryGetValue(out Option.None none)
+    public bool TryGetValue(out None none)
     {
         none = default;
         return !_isSome;
@@ -102,6 +102,13 @@ public readonly struct Option<T> :
             return _value!;
         ArgumentNullException.ThrowIfNull(getFallback);
         return getFallback();
+    }
+
+    public T? SomeOrDefault()
+    {
+        if (_isSome)
+            return _value!;
+        return default;
     }
 
     public T SomeOrThrow()
@@ -141,7 +148,7 @@ public readonly struct Option<T> :
         }
     }
 
-    public void Match(Action<T>? onSome, Action<Option.None>? onNone)
+    public void Match(Action<T>? onSome, Action<None>? onNone)
     {
         if (_isSome)
         {
@@ -170,7 +177,7 @@ public readonly struct Option<T> :
         }
     }
 
-    public R Match<R>(Func<T, R> onSome, Func<Option.None, R> onNone)
+    public R Match<R>(Func<T, R> onSome, Func<None, R> onNone)
 #if NET9_0_OR_GREATER
         where R : allows ref struct
 #endif
@@ -203,7 +210,7 @@ public readonly struct Option<T> :
         return default;
     }
 
-    public Option<R> Match<R>(Func<T, Option<R>>? onSome, Func<Option.None, Option<R>>? onNone)
+    public Option<R> Match<R>(Func<T, Option<R>>? onSome, Func<None, Option<R>>? onNone)
     {
         if (_isSome)
         {
@@ -389,7 +396,7 @@ public readonly struct Option<T> :
         }
         else
         {
-            return nameof(Option.None);
+            return nameof(None);
         }
     }
 

@@ -1,8 +1,12 @@
+using System.Dynamic;
+
 namespace ScrubJay.Errors;
 
 [PublicAPI]
 public static partial class Demand
 {
+    public static dynamic DYN => new ExpandoObject();
+    
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Index(int index, int available,
         string? additionalInfo = null,

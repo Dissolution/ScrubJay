@@ -17,7 +17,7 @@ public readonly ref struct ArsOption<T> :
 {
     public static implicit operator bool(in ArsOption<T> option) => option._isSome;
 
-    public static implicit operator ArsOption<T>(Option.None _) => default;
+    public static implicit operator ArsOption<T>(None _) => default;
     public static implicit operator ArsOption<T>(T value) => new(value);
 
     public static bool operator true(in ArsOption<T> option) => option._isSome;
@@ -37,7 +37,7 @@ public readonly ref struct ArsOption<T> :
     internal readonly bool _isSome;
     internal readonly T? _value;
 
-    public ArsOption(Option.None _)
+    public ArsOption(None _)
     {
         this = default;
     }
@@ -64,7 +64,7 @@ public readonly ref struct ArsOption<T> :
                 return Anything.BoxedOrDefault(_value);
             }
 
-            return default(Option.None);
+            return default(None);
         }
     }
 
@@ -82,7 +82,7 @@ public readonly ref struct ArsOption<T> :
     }
 
     [DebuggerHidden, EditorBrowsable(EditorBrowsableState.Never)]
-    public bool TryGetValue(out Option.None none)
+    public bool TryGetValue(out None none)
     {
         none = default;
         return !_isSome;
@@ -152,7 +152,7 @@ public readonly ref struct ArsOption<T> :
         }
     }
 
-    public void Match(Action<T>? onSome, Action<Option.None>? onNone)
+    public void Match(Action<T>? onSome, Action<None>? onNone)
     {
         if (_isSome)
         {
@@ -181,7 +181,7 @@ public readonly ref struct ArsOption<T> :
         }
     }
 
-    public R Match<R>(Func<T, R> onSome, Func<Option.None, R> onNone)
+    public R Match<R>(Func<T, R> onSome, Func<None, R> onNone)
 #if NET9_0_OR_GREATER
         where R : allows ref struct
 #endif
@@ -217,7 +217,7 @@ public readonly ref struct ArsOption<T> :
         return default;
     }
 
-    public ArsOption<R> Match<R>(Func<T, ArsOption<R>>? onSome, Func<Option.None, ArsOption<R>>? onNone)
+    public ArsOption<R> Match<R>(Func<T, ArsOption<R>>? onSome, Func<None, ArsOption<R>>? onNone)
 #if NET9_0_OR_GREATER
         where R : allows ref struct
 #endif
@@ -415,7 +415,7 @@ public readonly ref struct ArsOption<T> :
         }
         else
         {
-            return nameof(Option.None);
+            return nameof(None);
         }
     }
 

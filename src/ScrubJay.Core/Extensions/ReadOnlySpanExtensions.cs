@@ -117,5 +117,23 @@ public static class ReadOnlySpanExtensions
             }
             return true;
         }
+        
+        public ReadOnlySpan<T> Slice(Index start)
+        {
+            int offset = start.GetOffset(span.Length);
+            return span.Slice(offset);
+        }
+        
+        public ReadOnlySpan<T> Slice(Index start, int length)
+        {
+            int offset = start.GetOffset(span.Length);
+            return span.Slice(offset, length);
+        }
+        
+        public ReadOnlySpan<T> Slice(Range range)
+        {
+            var (offset, length) = range.GetOffsetAndLength(span.Length);
+            return span.Slice(offset, length);
+        }
     }
 }

@@ -10,7 +10,7 @@ public struct ViewBuilder<T>
     public ref T this[int index] => ref CollectionsMarshal.AsSpan(_list)[index];
 
     public int Count => _list?.Count ?? 0;
-
+    
     public ViewBuilder()
     {
     }
@@ -48,6 +48,10 @@ public struct ViewBuilder<T>
         _list.InsertRange(index, items);
     }
 
+    public bool Any() => _list is not null && _list.Count > 0;
+
+    public T[]? ToArray() => _list?.ToArray();
+    
     public readonly View<T> GetView()
     {
         return View.Create<T>(_list);

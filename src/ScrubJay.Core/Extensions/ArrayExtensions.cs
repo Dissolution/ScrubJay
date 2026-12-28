@@ -57,7 +57,21 @@ public static class ArrayExtensions
         }
 
         public Span<T> Slice(int start) => array.AsSpan(start);
+        
         public Span<T> Slice(int start, int length) => array.AsSpan(start, length);
+        
+        public Span<T> Slice(Index start) => array.AsSpan(start);
+        
+        public Span<T> Slice(Index start, int length)
+        {
+            if (array is null)
+                return[];
+            int offset = start.GetOffset(array.Length);
+            return array.AsSpan(offset, length);
+        }
+
+        public Span<T> Slice(Range range) => array.AsSpan(range);
+
 
         public bool TrySlice(int start, out Span<T> slice)
         {

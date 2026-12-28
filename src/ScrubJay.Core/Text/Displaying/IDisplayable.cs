@@ -7,7 +7,7 @@ public interface IDisplayable
 {
     string Display()
     {
-        using var builder = Building.TextBuilder.New;
+        using var builder = Building.TextBuilder.Rent;
         this.DisplayTo(builder);
         return builder.ToString();
     }

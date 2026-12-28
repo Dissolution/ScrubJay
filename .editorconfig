@@ -217,7 +217,7 @@ dotnet_diagnostic.IDE0035.severity = warning
 
 # IDE0036 - Order modifiers
 dotnet_diagnostic.IDE0036.severity = error
-csharp_preferred_modifier_order = new, private, file, protected, internal, public, static, extern, virtual, abstract, sealed, override, readonly, unsafe, required, volatile, async
+csharp_preferred_modifier_order = new, private, file, protected, internal, public, static, readonly, extern, virtual, abstract, sealed, override, unsafe, required, volatile, async
 
 # IDE0037 - Use inferred member names
 dotnet_diagnostic.IDE0037.severity = warning
@@ -257,7 +257,7 @@ dotnet_style_prefer_conditional_expression_over_return = true
 
 # IDE0047
 # IDE0048 - Parentheses preferences
-dotnet_diagnostic.IDE0047.severity = warning
+dotnet_diagnostic.IDE0047.severity = none
 dotnet_diagnostic.IDE0048.severity = warning
 dotnet_style_parentheses_in_arithmetic_binary_operators = always_for_clarity
 dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity

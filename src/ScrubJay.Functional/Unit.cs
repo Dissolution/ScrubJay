@@ -5,7 +5,7 @@ namespace ScrubJay.Functional;
 
 [PublicAPI]
 [DebuggerDisplay("{ToString,nq}")]
-[StructLayout(LayoutKind.Auto, Size = 0, Pack = 0)]
+[StructLayout(LayoutKind.Auto)]
 public readonly struct Unit :
     IComparisonOperators<Unit, Unit, bool>,
     IEqualityOperators<Unit, Unit, bool>,

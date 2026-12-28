@@ -50,7 +50,7 @@ public abstract class StatefulDumper<S, T> : StatefulDumper<S>
         }
         else
         {
-            throw Ex.InvalidOperation();
+            throw Ex.Operation();
         }
     }
 

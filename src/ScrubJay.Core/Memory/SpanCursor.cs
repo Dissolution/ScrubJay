@@ -1,4 +1,9 @@
-﻿using ScrubJay.Collections.Iteration;
+﻿using System.Buffers;
+using System.IO.Pipelines;
+using ScrubJay.Collections.Iteration;
+using ScrubJay.Delegates;
+using ScrubJay.Enums;
+using ScrubJay.Text.Building;
 
 namespace ScrubJay.Memory;
 
@@ -13,6 +18,62 @@ public ref struct SpanCursor<T> : IForwardCursor<T>, IBackwardCursor<T>
     public bool AtStartOfSequence => _position == 0;
 
     public int Position => _position;
+
+    public SpanCursor(ReadOnlySpan<T> span)
+    {
+        _span = span;
+    }
+
+#region Skip
+
+    public bool TrySkipNext()
+    {
+        if (_position < _span.Length)
+        {
+            _position++;
+            return true;
+        }
+
+        return false;
+    }
+
+    public bool TrySkipNext(int count)
+    {
+        throw Ex.NotImplemented();
+    }
+
+    public bool TrySkipPrevious()
+    {
+        if (_position > 0)
+        {
+            _position--;
+            return true;
+        }
+
+        return false;
+    }
+
+#endregion
+
+    public SpanReadResult<T> ReadWhile(CursorDelegates.PNItemsStepper<T> itemsStepper)
+    {
+        var pos = _position;
+        var start = pos;
+        var span = _span;
+
+        int step;
+        while ((uint)pos < (uint)span.Length && itemsStepper(span[..pos], span[pos..]).IsSome(out step))
+        {
+            pos += step;
+        }
+
+        int end = int.Clamp(pos, 0, span.Length);
+        if (end < start)
+            (end, start) = (start, end);
+        var slice = span.Slice(start, end - start);
+        return SpanReadResult<T>.Okay(slice, pos == 0, pos >= span.Length);
+    }
+
 
 #region (Try)Read(Next|Previous)
 
@@ -58,6 +119,97 @@ public ref struct SpanCursor<T> : IForwardCursor<T>, IBackwardCursor<T>
         return default;
     }
 
+    public bool TryReadNextInto(Span<T> buffer, out int itemsRead)
+    {
+        itemsRead = int.Min(_span.Length - _position, buffer.Length);
+        if (itemsRead <= 0)
+            return false;
+        _span.Slice(_position, itemsRead).CopyTo(buffer);
+        _position += itemsRead;
+        return true;
+    }
+
+    public Option<int> TryReadNextInto(Span<T> buffer)
+    {
+        var itemsRead = int.Min(_span.Length - _position, buffer.Length);
+        if (itemsRead <= 0)
+            return default;
+        _span.Slice(_position, itemsRead).CopyTo(buffer);
+        _position += itemsRead;
+        return itemsRead;
+    }
+
+#region ReadNextWhile
+
+    public SpanReadResult<T> ReadNextWhile(CursorDelegates.ItemPredicate<T> nextItemPredicate)
+    {
+        int pos = _position;
+        int start = pos;
+        var span = _span;
+
+        while (pos < span.Length && nextItemPredicate(span[pos]))
+        {
+            pos++;
+        }
+
+        _position = pos;
+        int length = pos - start;
+        var slice = span.Slice(start, length);
+        return SpanReadResult<T>.Okay(slice, pos ==0, pos >= span.Length);
+    }
+
+    public SpanReadResult<T> ReadNextWhile(CursorDelegates.ItemStepper<T> nextItemStepper)
+    {
+        int pos = _position;
+        int start = pos;
+        var span = _span;
+
+        int step;
+        while ((uint)pos < (uint)span.Length && nextItemStepper(span[pos]).IsSome(out step))
+        {
+            pos += step;
+        }
+
+        _position = pos;
+        int length = pos - start;
+        var slice = span.Slice(start, length);
+        return SpanReadResult<T>.Okay(slice, pos ==0, pos >= span.Length);
+    }
+
+    public SpanReadResult<T> ReadNextWhile(CursorDelegates.ItemsPredicate<T> nextItemsPredicate)
+    {
+        int pos = _position;
+        int start = pos;
+        var span = _span;
+     
+        while (pos < span.Length && nextItemsPredicate(span[pos..]))
+        {
+            pos++;
+        }
+
+        _position = pos;
+        var slice = span.Slice(start, pos - start);
+        return SpanReadResult<T>.Okay(slice, pos ==0, pos >= span.Length);
+    }
+
+    public SpanReadResult<T> ReadNextWhile(CursorDelegates.ItemsStepper<T> nextItemsStepper)
+    {
+        int pos = _position;
+        int start = pos;
+        var span = _span;
+    
+        int step;
+        while ((uint)pos < (uint)span.Length && nextItemsStepper(span[pos..]).IsSome(out step))
+        {
+            pos += step;
+        }
+
+        _position = pos;
+        var slice = span.Slice(start, pos - start);
+        return SpanReadResult<T>.Okay(slice, pos ==0, pos >= span.Length);
+    }
+
+#endregion
 
     public bool TryReadPrevious([MaybeNullWhen(false)] out T value)
     {
@@ -103,18 +255,27 @@ public ref struct SpanCursor<T> : IForwardCursor<T>, IBackwardCursor<T>
         return default;
     }
 
-#endregion
-
-    public bool TrySkipNext()
+    public bool TryReadPreviousInto(Span<T> buffer, out int itemsRead)
     {
-        if (_position < _span.Length)
-        {
-            _position++;
-            return true;
-        }
-
-        return false;
+        itemsRead = int.Min(_position, buffer.Length);
+        if (itemsRead == 0)
+            return false;
+        _position -= itemsRead;
+        _span.Slice(_position, itemsRead).CopyTo(buffer);
+        return true;
     }
+
+    public Option<int> TryReadPreviousInto(Span<T> buffer)
+    {
+        var itemsRead = int.Min(_position, buffer.Length);
+        if (itemsRead == 0)
+            return default;
+        _position -= itemsRead;
+        _span.Slice(_position, itemsRead).CopyTo(buffer);
+        return itemsRead;
+    }
+
+#endregion
 
 
     public bool TryPeekNext([MaybeNullWhen(false)] out T value)
@@ -126,17 +287,6 @@ public ref struct SpanCursor<T> : IForwardCursor<T>, IBackwardCursor<T>
         }
 
         value = default;
-        return false;
-    }
-
-    public bool TrySkipPrevious()
-    {
-        if (_position > 0)
-        {
-            _position--;
-            return true;
-        }
-
         return false;
     }
 

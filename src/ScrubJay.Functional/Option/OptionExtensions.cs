@@ -99,7 +99,7 @@ public static class OptionExtensions
             {
                 return option._value?.ToString(format, provider) ?? string.Empty;
             }
-            return nameof(Option.None);
+            return nameof(None);
         }
     }
 
@@ -119,7 +119,7 @@ public static class OptionExtensions
                 return option._value.TryFormat(destination, out charsWritten, format, provider);
             }
 
-            return ((ISpanFormattable)default(Option.None)).TryFormat(destination, out charsWritten, format, provider);
+            return ((ISpanFormattable)default(None)).TryFormat(destination, out charsWritten, format, provider);
         }
     }
 

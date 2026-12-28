@@ -226,14 +226,19 @@ public class TextWriter :
 #pragma warning restore IDE0060
     {
         // It already wrote to us and does not need to be disposed
-       
     }
 
     [OverloadResolutionPriority(10)]
     public virtual void Write<T>(T? value)
+        => Write(value?.ToString());
+
+#if NET9_0_OR_GREATER
+
+    [OverloadResolutionPriority(9)]
+    public virtual void Write<T>(T? value, Constrain.AllowsRefStruct<T> _ = default)
         where T : allows ref struct
         => Write(Anything.ToString<T>(value).AsSpan());
-
+#endif
 
     public virtual void WriteFormatted<T>(T? value, string? format, IFormatProvider? provider)
     {
@@ -304,7 +309,7 @@ public class TextWriter :
     public void Advance(int count)
     {
         if (_position + (uint)count > _chars.Length)
-            throw Ex.InvalidOperation($"Cannot advance {count} characters.");
+            throw Ex.Operation($"Cannot advance {count} characters.");
 
         _position += count;
     }
@@ -355,8 +360,8 @@ public class TextWriter :
 
 #endregion
 
-    #region misc interfaces
-    
+#region misc interfaces
+
     bool ICollection<char>.Contains(char item)
     {
         return Written.Contains(item);
@@ -393,10 +398,11 @@ public class TextWriter :
 
     IEnumerator IEnumerable.GetEnumerator() => throw Ex.NotImplemented();
 
-    IEnumerator<char> IEnumerable<char>.GetEnumerator() =>throw Ex.NotImplemented();
-    #endregion
-    
-    
+    IEnumerator<char> IEnumerable<char>.GetEnumerator() => throw Ex.NotImplemented();
+
+#endregion
+
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Span<char> AsSpan() => _chars.Slice(0, _position);
 

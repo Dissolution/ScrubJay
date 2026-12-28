@@ -1,97 +1,9 @@
 
-//
-//
-//#region (Try)TakeInto
-//    public void TakeInto(scoped Span<T> buffer)
-//    {
-//        int pos = _position;
-//        int len = buffer.Length;
-//        int newPos = pos + len;
-//        if (newPos <= _spanLength)
-//        {
-//            _position = newPos;
-//            _span.Slice(pos, len).CopyTo(buffer);
-//            return;
-//        }
-//
-//        throw GetMoveException("TakeInto", len);
-//    }
-//
-//    public bool TryTakeInto(scoped Span<T> buffer)
-//    {
-//        int pos = _position;
-//        int len = buffer.Length;
-//        int newPos = pos + len;
-//        if (newPos <= _spanLength)
-//        {
-//            _position = newPos;
-//            _span.Slice(pos, len).CopyTo(buffer);
-//            return true;
-//        }
-//
-//        return false;
-//    }
-//#endregion
+
 //
 //#region Take While
 //#region TakeWhile
-//    public ReadOnlySpan<T> TakeWhile(Func<T, bool> itemPredicate)
-//    {
-//        var (span, len, start) = this;
-//        int index = start;
-//        while (index < len && itemPredicate(span[index]))
-//        {
-//            index++;
-//        }
-//
-//        _position = index;
-//        return span[start..index];
-//    }
-//
-//    public ReadOnlySpan<T> TakeWhile(NextItemStep<T> nextItemStep)
-//    {
-//        var (span, len, start) = this;
-//        int index = start;
-//        int step;
-//
-//        while (index < len && nextItemStep(span[index]).IsSome(out step) && step > 0)
-//        {
-//            index += step;
-//        }
-//
-//        _position = index;
-//        return span[start..index];
-//    }
-//
-//    public ReadOnlySpan<T> TakeWhile(NextItemsPredicate<T> nextItemsPredicate)
-//    {
-//        var (span, len, start) = this;
-//        int index = start;
-//
-//        while (index < len && nextItemsPredicate(span[index..]))
-//        {
-//            index++;
-//        }
-//
-//        _position = index;
-//        return span[start..index];
-//    }
-//
-//    public ReadOnlySpan<T> TakeWhile(NextItemsStep<T> nextItemsStep)
-//    {
-//        var (span, len, start) = this;
-//        int index = start;
-//        int step;
-//
-//        while (index < len && nextItemsStep(span[index..]).IsSome(out step) && step > 0)
-//        {
-//            index += step;
-//        }
-//
-//        _position = index;
-//        return span[start..index];
-//    }
-//
+
 //    public ReadOnlySpan<T> TakeWhile(PrevNextItemsPredicate<T> prevNextItemsPredicate)
 //    {
 //        var (span, len, start) = this;

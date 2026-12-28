@@ -61,14 +61,14 @@ public ref struct Ref<T> :
         return EqualityComparer<T>.Default.Equals(Value, other);
     }
 
-    public override readonly bool Equals([NotNullWhen(true)] object? obj)
+    public readonly override bool Equals([NotNullWhen(true)] object? obj)
     {
         if (obj is T value)
             return Equals(value);
         return false;
     }
 
-    public override readonly int GetHashCode() => HashCode.Combine(Value);
+    public readonly override int GetHashCode() => HashCode.Combine(Value);
 
-    public override readonly string ToString() => $"ref {TypeAlias.For(Value)} `{Anything.ToString(Value)}`";
+    public readonly override string ToString() => $"ref {TypeAlias.For(Value)} `{Anything.ToString(Value)}`";
 }

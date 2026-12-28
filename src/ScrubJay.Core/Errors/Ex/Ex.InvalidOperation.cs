@@ -3,7 +3,7 @@ namespace ScrubJay.Errors;
 public static partial class Ex
 {
     [StackTraceHidden]
-    public static InvalidOperationException InvalidOperation(
+    public static InvalidOperationException Operation(
         string? message = null,
         Exception? innerException = null)
     {

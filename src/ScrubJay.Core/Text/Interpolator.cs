@@ -1030,5 +1030,5 @@ public ref struct Interpolator : IBufferWriter<char>, IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public override readonly string ToString() => new string(_chars.Slice(0, _position));
+    public readonly override string ToString() => new string(_chars.Slice(0, _position));
 }

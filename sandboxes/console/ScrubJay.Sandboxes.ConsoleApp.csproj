@@ -12,6 +12,10 @@
         <ProjectReference Include="..\..\src\ScrubJay.Functional\ScrubJay.Functional.csproj"/>
         <ProjectReference Include="..\..\src\ScrubJay.Testing\ScrubJay.Testing.csproj" />
     </ItemGroup>
+    
+    <ItemGroup>
+      <PackageReference Include="CommunityToolkit.HighPerformance" />
+    </ItemGroup>
 
     <PropertyGroup>
         <AnyGetHashCodeRefStructBehavior>Address</AnyGetHashCodeRefStructBehavior>
