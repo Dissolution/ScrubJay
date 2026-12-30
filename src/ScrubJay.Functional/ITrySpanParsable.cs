@@ -54,8 +54,18 @@ public interface ITryNumberParsable<S> : ITrySpanParsable<S>
     static virtual bool TryParse(text txt, NumberStyles numberStyle, IFormatProvider? provider, [MaybeNullWhen(false)] out S result)
         => S.TryParse(txt, numberStyle, provider).IsOk(out result);
 
-    static Result<S, Exception> ITrySpanParsable<S>.TryParse(text txt, IFormatProvider? provider)
-        => S.TryParse(txt, NumberStyles.Any, provider);
-
     static abstract Result<S, Exception> TryParse(text txt, NumberStyles numberStyle, IFormatProvider? provider = null);
+}
+
+[PublicAPI]
+public interface ITryUtf8NumberParsable<S> : ITryUtf8SpanParsable<S>
+    where S : ITryUtf8NumberParsable<S>
+{
+    static virtual S Parse(ReadOnlySpan<byte> utf8Text, NumberStyles numberStyle, IFormatProvider? provider = default)
+        => S.TryParse(utf8Text, numberStyle, provider).OkOrThrow();
+
+    static virtual bool TryParse(ReadOnlySpan<byte> utf8Text, NumberStyles numberStyle, IFormatProvider? provider, [MaybeNullWhen(false)] out S result)
+        => S.TryParse(utf8Text, numberStyle, provider).IsOk(out result);
+
+    static abstract Result<S, Exception> TryParse(ReadOnlySpan<byte> utf8Text, NumberStyles numberStyle, IFormatProvider? provider = null);
 }

@@ -1,6 +1,4 @@
-﻿using ScrubJay.Generics;
-
-namespace ScrubJay.Functional;
+﻿namespace ScrubJay.Functional;
 
 [PublicAPI]
 public static class Ref

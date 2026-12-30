@@ -4,7 +4,6 @@ using System.Buffers;
 using System.Text.Unicode;
 using static InlineIL.IL;
 using InlineIL;
-using ScrubJay.Text.Extensions;
 
 namespace ScrubJay.Memory;
 
@@ -127,6 +126,15 @@ public static unsafe class Bytes
         Emit.Unaligned(1);
         Emit.Ldobj<T>();
         return Return<T>();
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void CloneInto<T>(scoped ReadOnlySpan<T> source, scoped Span<T> destination)
+        where T : unmanaged
+    {
+        var sourceBytes = MemoryMarshal.AsBytes(source);
+        var destinationBytes = MemoryMarshal.AsBytes(destination);
+        sourceBytes.CopyTo(destinationBytes);
     }
 
 

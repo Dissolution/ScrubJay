@@ -280,9 +280,14 @@ public class TextWriter :
         Write(Environment.NewLine);
     }
 
+    public void WriteAll(params text values)
+    {
+        Write(values);
+    }
+
 #endregion
 
-#region IBufferWriter<char>
+#region IBufferedWriter<char>
 
     Memory<char> IBufferWriter<char>.GetMemory(int sizeHint)
     {
@@ -306,6 +311,8 @@ public class TextWriter :
         return _chars.Slice(_position, sizeHint);
     }
 
+    public void Advance() => Advance(1);
+
     public void Advance(int count)
     {
         if (_position + (uint)count > _chars.Length)
@@ -323,39 +330,32 @@ public class TextWriter :
         return true;
     }
 
-    public Span<char> AllocateSpan(int minCapacity)
-    {
-        minCapacity = int.Max(minCapacity, ArrayNest<char>.Shared.MinArrayLength);
-        if (minCapacity + _position > _chars.Length)
-        {
-            GrowBy(minCapacity);
-        }
-
-        Debug.Assert(Capacity >= minCapacity);
-        return _chars.Slice(_position);
-    }
-
-    public Memory<char> AllocateMemory(int minCapacity)
-    {
-        minCapacity = int.Max(minCapacity, ArrayNest<char>.Shared.MinArrayLength);
-        if (minCapacity + _position > _chars.Length)
-        {
-            GrowBy(minCapacity);
-        }
-
-        Debug.Assert(Capacity >= minCapacity);
-        return new Memory<char>(_chars, _position, _chars.Length - _position);
-    }
-
-    public Span<char> GetWriteBuffer(int capacity)
+    public Span<char> AllocateSpan(int capacity)
     {
         if (capacity <= 0)
-            return [];
-        int minCapacity = _position + capacity;
-        if (minCapacity > _chars.Length)
-            GrowTo(minCapacity);
-        Debug.Assert(Capacity >= capacity);
-        return _chars.Slice(_position, capacity);
+            return default;
+
+        int pos = _position;
+        int newPos = pos + capacity;
+        if (newPos > _chars.Length)
+            GrowBy(capacity);
+
+        _position = newPos;
+        return _chars.Slice(pos, capacity);
+    }
+
+    public Memory<char> AllocateMemory(int capacity)
+    {
+        if (capacity <= 0)
+            return default;
+
+        int pos = _position;
+        int newPos = pos + capacity;
+        if (newPos > _chars.Length)
+            GrowBy(capacity);
+
+        _position = newPos;
+        return new Memory<char>(_chars, pos, capacity);
     }
 
 #endregion

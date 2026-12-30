@@ -1,10 +1,11 @@
-﻿using System.Drawing;
-using CommunityToolkit.HighPerformance;
+﻿using CommunityToolkit.HighPerformance;
 using ScrubJay.Delegates;
 using ScrubJay.Enums;
 using ScrubJay.Errors;
+using ScrubJay.Extensions;
 using ScrubJay.Functional;
 using ScrubJay.Generics;
+using ScrubJay.Memory;
 
 namespace ScrubJay.Sandboxes.ConsoleApp.Utilities;
 
@@ -40,6 +41,11 @@ public sealed class FastConsole : IDisposable
     private IntPtr _consoleHandle;
     private CharInfo[] _charBuffer;
 
+    private PointI16 _location = PointI16.Zero;
+    private int _width;
+    private SizeI16 _size;
+    private RectI16 _rect;
+
     public string Title
     {
         get => Console.Title;
@@ -48,8 +54,6 @@ public sealed class FastConsole : IDisposable
 
     public CharInfoColor DefaultForegroundColor { get; set; }
     public CharInfoColor DefaultBackgroundColor { get; set; }
-
-    public SizeI16 Size { get; private set; }
 
     public CharInfoColor ForegroundColor
     {
@@ -63,6 +67,9 @@ public sealed class FastConsole : IDisposable
         set => Console.BackgroundColor = (ConsoleColor)value;
     }
 
+    public int Height => _size.Height;
+    public int Width => _size.Width;
+
     public ref CharInfo this[PointI16 pt]
     {
         get
@@ -72,7 +79,8 @@ public sealed class FastConsole : IDisposable
         }
     }
 
-    public Span2D<CharInfo> Cells => new Span2D<CharInfo>(_charBuffer, Size.Height, Size.Width);
+    public Span<CharInfo> Cells => new Span<CharInfo>(_charBuffer);
+    public Span2D<CharInfo> Cells2D => new Span2D<CharInfo>(_charBuffer, height: Height, width: Width);
 
     private FastConsole(Mutex consoleMutex)
     {
@@ -83,7 +91,7 @@ public sealed class FastConsole : IDisposable
 
     private int GetOffset(PointI16 coord)
     {
-        int offset = coord.X + (Size.Width * coord.Y);
+        int offset = coord.X + (_width * coord.Y);
         if ((uint)offset <= (uint)_charBuffer.Length)
             return offset;
         throw Ex.Operation("Invalid Coord");
@@ -91,7 +99,7 @@ public sealed class FastConsole : IDisposable
 
     private int GetOffset(int x, int y)
     {
-        int offset = x + (Size.Width * y);
+        int offset = x + (_width * y);
         if ((uint)offset <= (uint)_charBuffer.Length)
             return offset;
         throw Ex.Operation("Invalid Coord");
@@ -105,8 +113,10 @@ public sealed class FastConsole : IDisposable
         _consoleHandle = NativeMethods.GetStdHandle(StdDeviceHandle.OutputHandle);
         IntPtr window = NativeMethods.GetConsoleWindow();
         NativeMethods.ShowWindow(window, CmdShow.ShowMaximized);
-        Size = new SizeI16((short)Console.BufferWidth, (short)Console.BufferHeight);
-        _charBuffer = new CharInfo[Size.Area];
+        _width = Console.BufferWidth;
+        _size = new((short)Console.BufferWidth, (short)Console.BufferHeight);
+        _rect = new(PointI16.Zero, _size);
+        _charBuffer = new CharInfo[Width*Height];
     }
 
     public CharInfo GetChar(PointI16 coord)
@@ -129,7 +139,7 @@ public sealed class FastConsole : IDisposable
         if (charInfo.Attributes.HasFlags(CharInfoAttributes.CommonLvbUnderscore))
         {
             charInfo.Attributes.RemoveFlag(CharInfoAttributes.CommonLvbUnderscore);
-            if (coord.Y == (this.Size.Height - 1))
+            if (coord.Y == (Height - 1))
                 throw Ex.Operation();
 
             offset = GetOffset(coord.X, coord.Y + 1);
@@ -181,13 +191,10 @@ public sealed class FastConsole : IDisposable
         Fill(charInfo);
     }
 
-    public void DrawBuffer()
+    public void Flush()
     {
-        RectI16 rect = new(PointI16.Zero, this.Size);
-
-        _ = NativeMethods.WriteConsoleOutput(_consoleHandle, _charBuffer, Size, PointI16.Zero, ref rect);
+        _ = NativeMethods.WriteConsoleOutput(_consoleHandle, _charBuffer, _size, _location, ref _rect);
     }
-
 
     public void Dispose()
     {

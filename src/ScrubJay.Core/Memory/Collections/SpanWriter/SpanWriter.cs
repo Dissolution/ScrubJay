@@ -2,23 +2,6 @@ using ScrubJay.Text;
 
 namespace ScrubJay.Memory.Collections.SpanWriter;
 
-public interface IWriter<T>
-#if NET9_0_OR_GREATER
-where T : allows ref struct
-#endif
-{
-    void Write(T value);
-}
-
-public interface IBufferedWriter<T> : IWriter<T>
-#if NET9_0_OR_GREATER
-    where T : allows ref struct
-#endif
-{
-    ref T this[int index] { get; }
-    ref T this[Index index] { get; }
-}
-
 [PublicAPI]
 [DebuggerDisplay("{Display,nq}")]
 [StructLayout(LayoutKind.Auto)]

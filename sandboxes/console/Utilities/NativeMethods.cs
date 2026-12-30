@@ -1,6 +1,4 @@
-﻿using Microsoft.Win32.SafeHandles;
-
-namespace ScrubJay.Sandboxes.ConsoleApp.Utilities;
+﻿namespace ScrubJay.Sandboxes.ConsoleApp.Utilities;
 
 /* Defs: -- https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-dtyp/432cd7e7-6276-4c82-87fc-50bbcbd5ffa0
  * WORD     - 16-bit unsigned integer (0-65535)

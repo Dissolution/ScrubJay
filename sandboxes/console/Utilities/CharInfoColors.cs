@@ -1,6 +1,4 @@
 ﻿
-using ScrubJay.Memory;
-
 namespace ScrubJay.Sandboxes.ConsoleApp.Utilities;
 
 [StructLayout(LayoutKind.Sequential, Size = 1)]

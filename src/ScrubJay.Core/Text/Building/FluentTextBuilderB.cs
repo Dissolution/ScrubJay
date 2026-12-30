@@ -1,4 +1,3 @@
-using ScrubJay.Delegates;
 using ScrubJay.Enums;
 
 namespace ScrubJay.Text.Building;

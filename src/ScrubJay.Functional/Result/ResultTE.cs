@@ -144,7 +144,6 @@ public readonly struct Result<T, E> :
         if (_error is Exception exception)
         {
             ExceptionDispatchInfo.Throw(exception);
-            throw new UnreachableException();
         }
 
         throw new InvalidOperationException($"{Display()} is not Ok");

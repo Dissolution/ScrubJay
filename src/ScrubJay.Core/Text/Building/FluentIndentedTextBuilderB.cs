@@ -52,7 +52,7 @@ public abstract class FluentIndentedTextBuilder<B> : FluentTextBuilder<B>
         if (_pendingIndent)
         {
             int spaces = _currentIndent * 4;
-            GetWriteBuffer(spaces).Fill(' ');
+            AllocateSpan(spaces).Fill(' ');
             _position += spaces;
             _pendingIndent = false;
         }

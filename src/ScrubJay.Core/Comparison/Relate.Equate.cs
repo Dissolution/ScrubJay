@@ -23,6 +23,17 @@ public static partial class Relate
         return left.Equals(right);
     }
 
+    [OverloadResolutionPriority(95)]
+    public static bool Equate<T>(T? left, T? right,
+        IEqualityComparer<T>? comparer,
+        Constrain.HasIEquatable<T> _ = default)
+        where T : IEquatable<T>
+    {
+        if (comparer is null)
+            return Equate<T>(left, right, _);
+        return comparer.Equals(left, right);
+    }
+
 #if NET9_0_OR_GREATER
     [OverloadResolutionPriority(90)]
     public static bool Equate<T>(T? left, T? right, Constrain.AllowsRefStruct.HasIEquatable<T> _ = default)
@@ -31,6 +42,17 @@ public static partial class Relate
         if (left is null)
             return right is null;
         return left.Equals(right);
+    }
+
+    [OverloadResolutionPriority(90)]
+    public static bool Equate<T>(T? left, T? right,
+        IEqualityComparer<T>? comparer,
+        Constrain.AllowsRefStruct.HasIEquatable<T> _ = default)
+        where T : IEquatable<T>, allows ref struct
+    {
+        if (comparer is null)
+            return Equate<T>(left, right, _);
+        return comparer.Equals(left, right);
     }
 #endif
 
@@ -61,13 +83,31 @@ public static partial class Relate
         return EqualityComparer<T>.Default.Equals(left, right);
     }
 
+    [OverloadResolutionPriority(75)]
+    public static bool Equate<T>(T? left, T? right,
+        IEqualityComparer<T>? comparer,
+        Constrain.Unbounded<T> _ = default)
+    {
+        return (comparer ?? EqualityComparer<T>.Default).Equals(left, right);
+    }
+
 #if NET9_0_OR_GREATER
     [OverloadResolutionPriority(70)]
     public static bool Equate<T>(T? left, T? right, Constrain.AllowsRefStruct<T> _ = default)
         where T : allows ref struct
     {
-        //return Anything.Equals(in left, in right);
-        throw new NotImplementedException();
+        return Anything.Equals(left, right);
+    }
+
+    [OverloadResolutionPriority(70)]
+    public static bool Equate<T>(T? left, T? right,
+        IEqualityComparer<T>? comparer,
+        Constrain.AllowsRefStruct<T> _ = default)
+        where T : allows ref struct
+    {
+        if (comparer is not null)
+            return comparer.Equals(left, right);
+        return Anything.Equals(left, right);
     }
 #endif
 
