@@ -2,28 +2,20 @@
 // ReSharper Disable All
 
 using System.Numerics.Colors;
+using System.Reflection;
 using System.Reflection.Emit;
 using ScrubJay.Debugging;
+using ScrubJay.Expressions;
+using ScrubJay.Extensions;
 using ScrubJay.Imaging;
 using ScrubJay.Sandboxes.ConsoleApp;
 using ScrubJay.Reflection.Extensions;
 using ScrubJay.Sandboxes.ConsoleApp.Utilities;
 using ScrubJay.Text.Building;
 
-//using var console = FastConsole.TryCreate().OkOrThrow();
-//console.Initialize();
-//console.Clear();
-//
-//console.ForEach((ref cell) =>
-//{
-//    cell.UnicodeChar = Random.Shared.Next(0, 2) == 0 ? '\\' : '/';
-//    cell.Colors.ForegroundColor = CharInfoColor.BrightGreen;
-//});
-//
-//console.DrawBuffer();
 
-ARGB color = new(0x11223344);
-
+var valueExtractor = new ExpressionValueExtractor<MemberInfo>(obj => obj.Is<MemberInfo>());
+var extracted = valueExtractor.ExtractAll((Entity e) => e.Name);
 
 Debugger.Break();
 

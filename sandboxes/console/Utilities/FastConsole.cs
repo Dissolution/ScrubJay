@@ -2,10 +2,8 @@
 using ScrubJay.Delegates;
 using ScrubJay.Enums;
 using ScrubJay.Errors;
-using ScrubJay.Extensions;
 using ScrubJay.Functional;
 using ScrubJay.Generics;
-using ScrubJay.Memory;
 
 namespace ScrubJay.Sandboxes.ConsoleApp.Utilities;
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using ScrubJay.Math;
 
 namespace ScrubJay.Extensions;
 
@@ -6,37 +7,39 @@ namespace ScrubJay.Extensions;
 public static class NumberExtensions
 {
     extension<N>(N)
-        where N : INumberBase<N>
+        where N : INumber<N>
     {
-        public static N Floor<F>(F fp)
-            where F : IFloatingPoint<F>
-        {
-            var bottom = F.Round(fp, 0, MidpointRounding.ToNegativeInfinity);
-            return N.CreateChecked(bottom);
-        }
-
-        public static N Ceiling<F>(F fp)
-            where F : IFloatingPoint<F>
-        {
-            var top = F.Round(fp, 0, MidpointRounding.ToPositiveInfinity);
-            return N.CreateChecked(top);
-        }
-
-        public static N Round<F>(F fp)
-            where F : IFloatingPoint<F>
-            => N.CreateChecked(F.Round(fp));
-
-        public static N Round<F>(F fp, int digits)
-            where F : IFloatingPoint<F>
-            => N.CreateChecked(F.Round(fp, digits));
-
-        public static N Round<F>(F fp, MidpointRounding rounding)
-            where F : IFloatingPoint<F>
-            => N.CreateChecked(F.Round(fp, rounding));
+        public static N Two => N.One + N.One;
         
-        public static N Round<F>(F fp, int digits, MidpointRounding rounding)
+        public static N FromFloat<F>(F value, OverflowMode overflowMode, MidpointRounding? midpointRounding, int? digits)
             where F : IFloatingPoint<F>
-            => N.CreateChecked(F.Round(fp, digits, rounding));
+        {
+            F rounded;
+
+            if (midpointRounding.TryGetValue(out var rounding))
+            {
+                if (digits.TryGetValue(out var d))
+                {
+                    rounded = F.Round(value, d, rounding);
+                }
+                else
+                {
+                    rounded = F.Round(value, rounding);
+                }
+            }
+            else
+            {
+                rounded = value;
+            }
+
+            return overflowMode switch
+            {
+                OverflowMode.Truncated => N.CreateTruncating(rounded),
+                OverflowMode.Checked => N.CreateChecked(rounded),
+                OverflowMode.Saturated => N.CreateSaturating(rounded),
+                _ => N.CreateTruncating(rounded),
+            };
+        }
     }
     
     extension(NumberStyles)

@@ -415,11 +415,11 @@ public abstract class FluentTextBuilder<B> : TextWriter
         }
         else if (alignment == Alignment.CenterLeft)
         {
-            offset = int.Floor(toCut / 2f);
+            offset = (int)float.Floor(toCut / 2f);
         }
         else if (alignment == Alignment.CenterRight)
         {
-            offset = int.Ceiling(toCut / 2f);
+            offset = (int)float.Ceiling(toCut / 2f);
         }
         else
         {
@@ -441,11 +441,11 @@ public abstract class FluentTextBuilder<B> : TextWriter
         }
         else if (alignment == Alignment.CenterLeft)
         {
-            offset = int.Floor(padding / 2f);
+            offset = (int)float.Floor(padding / 2f);
         }
         else if (alignment == Alignment.CenterRight)
         {
-            offset = int.Ceiling(padding / 2f);
+            offset = (int)float.Ceiling(padding / 2f);
         }
         else
         {

@@ -1,7 +1,6 @@
 #pragma warning disable CA1816
 
 using System.Buffers;
-using ScrubJay.Collections.Pooling;
 
 namespace ScrubJay.Text.Building;
 

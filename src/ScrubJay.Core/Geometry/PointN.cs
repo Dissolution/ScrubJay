@@ -1,7 +1,9 @@
 ﻿using System.Globalization;
+using ScrubJay.Math;
 using ScrubJay.Text;
 using ScrubJay.Text.Building;
 using ScrubJay.Text.Parsing;
+using NumberExtensions = ScrubJay.Extensions.NumberExtensions;
 
 namespace ScrubJay.Geometry;
 
@@ -69,11 +71,23 @@ public struct Point<N> :
     public static Point<N> operator checked +(Point<N> left, Point<N> right)
         => new(checked(left.X + right.X), checked(left.Y + right.Y));
 
+    public static Point<N> operator +(Point<N> left, N right)
+        => new(unchecked(left.X + right), unchecked(left.Y + right));
+
+    public static Point<N> operator checked +(Point<N> left, N right)
+        => new(checked(left.X + right), checked(left.Y + right));
+
     public static Point<N> operator -(Point<N> left, Point<N> right)
         => new(unchecked(left.X - right.X), unchecked(left.Y - right.Y));
 
     public static Point<N> operator checked -(Point<N> left, Point<N> right)
         => new(checked(left.X - right.X), checked(left.Y - right.Y));
+
+    public static Point<N> operator -(Point<N> left, N right)
+        => new(unchecked(left.X - right), unchecked(left.Y - right));
+
+    public static Point<N> operator checked -(Point<N> left, N right)
+        => new(checked(left.X - right), checked(left.Y - right));
 
     public static Point<N> operator *(Point<N> left, Point<N> right)
         => new(unchecked(left.X * right.X), unchecked(left.Y * right.Y));
@@ -81,14 +95,29 @@ public struct Point<N> :
     public static Point<N> operator checked *(Point<N> left, Point<N> right)
         => new(checked(left.X * right.X), checked(left.Y * right.Y));
 
+    public static Point<N> operator *(Point<N> left, N right)
+        => new(unchecked(left.X * right), unchecked(left.Y * right));
+
+    public static Point<N> operator checked *(Point<N> left, N right)
+        => new(checked(left.X * right), checked(left.Y * right));
+
     public static Point<N> operator /(Point<N> left, Point<N> right)
         => new(unchecked(left.X / right.X), unchecked(left.Y / right.Y));
 
     public static Point<N> operator checked /(Point<N> left, Point<N> right)
         => new(checked(left.X / right.X), checked(left.Y / right.Y));
 
+    public static Point<N> operator /(Point<N> left, N right)
+        => new(unchecked(left.X / right), unchecked(left.Y / right));
+
+    public static Point<N> operator checked /(Point<N> left, N right)
+        => new(checked(left.X / right), checked(left.Y / right));
+
     public static Point<N> operator %(Point<N> left, Point<N> right)
         => new(left.X % right.X, left.Y % right.Y);
+
+    public static Point<N> operator %(Point<N> left, N right)
+        => new(left.X % right, left.Y % right);
 
 
     public static bool operator ==(Point<N> left, Point<N> right)
@@ -110,7 +139,6 @@ public struct Point<N> :
         => (left.X <= right.X) && (left.Y <= right.Y);
 
 #endregion
-
 
 #region Properties
 
@@ -312,87 +340,35 @@ public struct Point<N> :
 
 #endregion
 
-#endregion
+
+    public static Point<N> Create<F>(
+        Point<F> point,
+        OverflowMode overflowMode = OverflowMode.Checked,
+        MidpointRounding? midpointRounding = null,
+        int? digits = null)
+        where F : IFloatingPoint<F>
+    {
+        var x = NumberExtensions.FromFloat<N, F>(point.X, overflowMode, midpointRounding, digits);
+        var y = NumberExtensions.FromFloat<N, F>(point.Y, overflowMode, midpointRounding, digits);
+        return new Point<N>(x, y);
+    }
+
+    public static Point<N> FromOrigin(N offset)
+    {
+        return new(offset, offset);
+    }
+
+    public static Point<N> Create(N x, N y) => new(x, y);
+    public static Point<N> Create(Point<N> point) => new(point.X, point.Y);
+    public static Point<N> Create((N X, N Y) point) => new(point.X, point.Y);
+    public static Point<N> Create(Tuple<N, N> point) => new(point.Item1, point.Item2);
+
+    public static readonly Point<N> Empty = new Point<N>(N.Zero, N.Zero);
 
 #endregion
 
-
-#region static
-
-//
-//#region Create
-//
-//    public static Point<N> Ceiling<F>(Point<F> point)
-//        where F : IFloatingPoint<F>
-//    {
-//        var x = N.CreateChecked(F.Ceiling(point.X));
-//        var y = N.CreateChecked(F.Ceiling(point.Y));
-//        return new(x, y);
-//    }
-//
-//    public static Point<N> Floor<F>(Point<F> point)
-//        where F : IFloatingPoint<F>
-//    {
-//        var x = N.CreateChecked(F.Floor(point.X));
-//        var y = N.CreateChecked(F.Floor(point.Y));
-//        return new(x, y);
-//    }
-//
-//    public static Point<N> Truncate<F>(Point<F> point)
-//        where F : IFloatingPoint<F>
-//    {
-//        var x = N.CreateTruncating(F.Truncate(point.X));
-//        var y = N.CreateTruncating(F.Truncate(point.Y));
-//        return new(x, y);
-//    }
-//
-//    public static Point<N> Round<F>(Point<F> point)
-//        where F : IFloatingPoint<F>
-//    {
-//        var x = N.CreateChecked(F.Round(point.X));
-//        var y = N.CreateChecked(F.Round(point.Y));
-//        return new(x, y);
-//    }
-//
-//    public static Point<N> Round<F>(Point<F> point, int digits)
-//        where F : IFloatingPoint<F>
-//    {
-//        var x = N.CreateChecked(F.Round(point.X, digits));
-//        var y = N.CreateChecked(F.Round(point.Y, digits));
-//        return new(x, y);
-//    }
-//
-//    public static Point<N> Round<F>(Point<F> point, MidpointRounding midpointRounding)
-//        where F : IFloatingPoint<F>
-//    {
-//        var x = N.CreateChecked(F.Round(point.X, midpointRounding));
-//        var y = N.CreateChecked(F.Round(point.Y, midpointRounding));
-//        return new(x, y);
-//    }
-//
-//    public static Point<N> Round<F>(Point<F> point, int digits, MidpointRounding midpointRounding)
-//        where F : IFloatingPoint<F>
-//    {
-//        var x = N.CreateChecked(F.Round(point.X, digits, midpointRounding));
-//        var y = N.CreateChecked(F.Round(point.Y, digits, midpointRounding));
-//        return new(x, y);
-//    }
-//
-//    public static Point<N> FromOrigin(N offset)
-//    {
-//        return new(offset, offset);
-//    }
-//
-//    public static Point<N> Create(N x, N y) => new(x, y);
-//    public static Point<N> Create(Point<N> point) => new(point.X, point.Y);
-//    public static Point<N> Create((N X, N Y) point) => new(point.X, point.Y);
-//    public static Point<N> Create(Tuple<N, N> point) => new(point.Item1, point.Item2);
-//
-//#endregion
-//
-//    public static readonly Point<N> Origin = new Point<N>(N.Zero, N.Zero);
-
 #endregion
+
 
     /// <summary>
     /// The X-coordinate.

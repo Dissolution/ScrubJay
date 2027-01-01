@@ -13,7 +13,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Polyfill"/>
+        <PackageReference Include="Polyfill">
+          <PrivateAssets>all</PrivateAssets>
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
         <PackageReference Include="Fody" PrivateAssets="all"/>
         <PackageReference Include="InlineIL.Fody" PrivateAssets="all"/>
     </ItemGroup>
@@ -27,7 +30,6 @@
     </ItemGroup>
     
     <ItemGroup>
-      <Folder Include="Expressions\" />
       <Folder Include="Reflection\ARCHIVE\Extensions\" />
     </ItemGroup>
 

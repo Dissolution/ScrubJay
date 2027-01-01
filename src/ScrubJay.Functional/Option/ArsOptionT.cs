@@ -6,7 +6,7 @@ using ScrubJay.Generics;
 namespace ScrubJay.Functional;
 
 [PublicAPI]
-[DebuggerDisplay("{Display,nq}")]
+[DebuggerDisplay("{Display(),nq}")]
 [Union]
 [StructLayout(LayoutKind.Auto)]
 public readonly ref struct ArsOption<T> :
